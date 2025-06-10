@@ -93,7 +93,7 @@
 1. 克隆项目：
 
 ```bash
-git clone https://github.com/yourname/minilab.git
+git clone https://github.com/wqh227/minilab.git
 cd minilab
 ```
 
