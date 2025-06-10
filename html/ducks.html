@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>池塘数鸭子</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to bottom, #87CEEB 0%, #87CEEB 60%, #1E90FF 100%);
+        }
+        #land {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 30%;
+            background-color: #8B4513;
+            border-top-left-radius: 50% 20%;
+            border-top-right-radius: 50% 20%;
+        }
+        #water {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 60%;
+            background-color: #1E90FF;
+            border-top-left-radius: 10% 5%;
+            border-top-right-radius: 10% 5%;
+            z-index: 1;
+        }
+        #land {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 30%;
+            background-color: #8B4513;
+            border-top-left-radius: 50% 20%;
+            border-top-right-radius: 50% 20%;
+            z-index: 2;
+        }
+        .duck {
+            position: absolute;
+            background-repeat: no-repeat;
+            background-size: contain;
+            transition: transform 0.3s;
+        }
+        .duck.land {
+            background-image: url('../assets/images/8277485.png');
+            filter: brightness(1);
+        }
+        .duck.water {
+            background-image: url('../assets/images/1012677.png');
+            filter: brightness(1);
+        }
+        .duck.large {
+            width: 60px;
+            height: 60px;
+        }
+        .duck.small {
+            width: 40px;
+            height: 40px;
+        }
+        #controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 3;
+        }
+        #instructions {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 3;
+            max-width: 300px;
+        }
+    </style>
+        <!--.duck.land {
+            background-image: url('https://cdn-icons-png.flaticon.com/128/8277/8277485.png');
+            filter: brightness(1);
+        }
+        .duck.water {
+            background-image: url('https://cdn-icons-png.flaticon.com/128/1012/1012677.png');
+            filter: brightness(1);
+        } -->
+</head>
+<body>
+    <div id="container">
+        <div id="water"></div>
+        <div id="land"></div>
+        <div id="instructions">
+            <h3>池塘数鸭子</h3>
+            <p>岸上有白色鸭子，水中有黄色鸭子。均有大小两种，数量随机，数一数有多少个。</p>
+            <p>点击"开始/停止移动"按钮鸭子开始或停止移动，点击"统计鸭子数量"查看结果。</p>
+        </div>
+        <div id="controls"></div>
+    </div>
+
+    <script>
+        // 获取元素
+        const container = document.getElementById('container');
+        const water = document.getElementById('water');
+        const land = document.getElementById('land');
+        const toggleBtn = document.createElement('button');
+        toggleBtn.id = 'toggleBtn';
+        toggleBtn.textContent = '停止移动';
+        toggleBtn.style.padding = '10px 20px';
+        toggleBtn.style.marginLeft = '10px';
+        toggleBtn.style.backgroundColor = '#3498db';
+        toggleBtn.style.color = 'white';
+        toggleBtn.style.border = 'none';
+        toggleBtn.style.borderRadius = '5px';
+        toggleBtn.style.cursor = 'pointer';
+        toggleBtn.style.fontSize = '16px';
+        document.getElementById('controls').appendChild(toggleBtn);
+    
+        // 设置容器大小
+        function resizeContainer() {
+            container.style.width = window.innerWidth + 'px';
+            container.style.height = window.innerHeight + 'px';
+        }
+        
+        // 初始调整容器大小
+        resizeContainer();
+        
+        // 窗口大小变化时调整容器大小
+        window.addEventListener('resize', resizeContainer);
+    
+        // 创建鸭子
+        function createDuck(type, size, parent) {
+            const duck = document.createElement('div');
+            duck.className = `duck ${type} ${size}`;
+            
+            // 随机位置
+            const parentRect = parent.getBoundingClientRect();
+            const duckWidth = size === 'large' ? 60 : 40;
+            const duckHeight = size === 'large' ? 60 : 40;
+            
+            // 设置初始位置
+            let left, top;
+            if (parent === land) {
+                left = Math.random() * (parentRect.width - duckWidth);
+                top = Math.random() * (parentRect.height - duckHeight);
+
+                // 为水中鸭子添加移动属性
+                duck.dataset.speedX = (Math.random() * 1.5 - 1.5) * 1.5; // -1到1之间的随机速度
+                duck.dataset.speedY = (Math.random() * 1 - 0.5) * 1; // -0.5到0.5之间的随机速度
+            } else { // 水中
+                left = Math.random() * (parentRect.width - duckWidth);
+                top = Math.random() * (parentRect.height - duckHeight / 2);
+                
+                // 为水中鸭子添加移动属性
+                duck.dataset.speedX = (Math.random() * 1.5 - 1.5) * 1.5; // -1到1之间的随机速度
+                duck.dataset.speedY = (Math.random() * 1 - 0.5) * 1; // -0.5到0.5之间的随机速度
+            }
+            
+            duck.style.left = left + 'px';
+            duck.style.top = top + 'px';
+            
+            // 随机方向（左右）
+            if (Math.random() > 0.5) {
+                duck.style.transform = 'scaleX(-1)';
+            }
+            
+            parent.appendChild(duck);
+            return duck;
+        }
+    
+        // 创建岸上的鸭子（随机数量3-7只）
+        const landDucks = [];
+        const landDuckCount = Math.floor(Math.random() * 5) + 4;
+        for (let i = 0; i < landDuckCount; i++) {
+            const size = Math.random() > 0.5 ? 'large' : 'small';
+            landDucks.push(createDuck('land', size, land));
+        }
+    
+        // 创建水中的鸭子（随机数量5-10只）
+        const waterDucks = [];
+        const waterDuckCount = Math.floor(Math.random() * 6) + 4;
+        for (let i = 0; i < waterDuckCount; i++) {
+            const size = Math.random() > 0.5 ? 'large' : 'small';
+            waterDucks.push(createDuck('water', size, water));
+        }
+    
+        // 移动水中的鸭子
+        let animationId;
+        function moveDucks() {
+            const waterRect = water.getBoundingClientRect();
+            
+            waterDucks.forEach(duck => {
+                const duckRect = duck.getBoundingClientRect();
+                const duckWidth = duckRect.width;
+                const duckHeight = duckRect.height;
+                
+                // 获取当前位置和速度
+                let left = parseFloat(duck.style.left);
+                let top = parseFloat(duck.style.top);
+                let speedX = parseFloat(duck.dataset.speedX);
+                let speedY = parseFloat(duck.dataset.speedY);
+                
+                // 计算新位置
+                left += speedX;
+                top += speedY;
+                
+                // 检查边界碰撞
+                const landRect = land.getBoundingClientRect();
+                const landTop = landRect.top - waterRect.top;
+                
+                if (left <= 0 || left >= waterRect.width - duckWidth) {
+                    speedX = -speedX;
+                    duck.dataset.speedX = speedX;
+                    // 改变鸭子朝向
+                    if (speedX > 0) {
+                        duck.style.transform = '';
+                    } else {
+                        duck.style.transform = 'scaleX(-1)';
+                    }
+                }
+                
+                // 限制鸭子在水中的垂直活动范围，并在触碰岸边时改变方向
+                const maxTop = landTop - duckHeight - 10; // 距离岸边保持10px的安全距离
+                if (top <= 20) { // 上边界增加20px的安全距离
+                    top = 20;
+                    speedY = Math.abs(speedY); // 确保向下移动
+                } else if (top >= maxTop) {
+                    top = maxTop;
+                    speedY = -Math.abs(speedY); // 确保向上移动，远离岸边
+                }
+                duck.dataset.speedY = speedY;
+                
+                // 更新位置
+                duck.style.left = left + 'px';
+                duck.style.top = top + 'px';
+            });
+            
+            animationId = requestAnimationFrame(moveDucks);
+        }
+    
+        // 移动陆地上的鸭子
+        let landAnimationId;
+        function moveLandDucks() {
+            const landRect = land.getBoundingClientRect();
+            
+            landDucks.forEach(duck => {
+                const duckRect = duck.getBoundingClientRect();
+                const duckWidth = duckRect.width;
+                const duckHeight = duckRect.height;
+                
+                // 获取当前位置和速度
+                let left = parseFloat(duck.style.left);
+                let top = parseFloat(duck.style.top);
+                let speedX = parseFloat(duck.dataset.speedX);
+                let speedY = parseFloat(duck.dataset.speedY);
+                
+                // 计算新位置
+                left += speedX;
+                top += speedY;
+                
+                // 检查边界碰撞
+                if (left <= 0 || left >= landRect.width - duckWidth) {
+                    speedX = -speedX;
+                    duck.dataset.speedX = speedX;
+                    // 改变鸭子朝向
+                    if (speedX > 0) {
+                        duck.style.transform = 'scaleX(-1)';
+                    } else {
+                        duck.style.transform = '';
+                    }
+                }
+                
+                // 限制鸭子在陆地上的垂直活动范围
+                if (top <= 0) { // 上边界
+                    top = 0;
+                    speedY = Math.abs(speedY); // 确保向下移动
+                } else if (top >= landRect.height - duckHeight) { // 下边界
+                    top = landRect.height - duckHeight;
+                    speedY = -Math.abs(speedY); // 确保向上移动
+                }
+                duck.dataset.speedY = speedY;
+                
+                // 更新位置
+                duck.style.left = left + 'px';
+                duck.style.top = top + 'px';
+            });
+            
+            landAnimationId = requestAnimationFrame(moveLandDucks);
+        }
+    
+        // 初始自动开始移动
+        moveLandDucks();
+        moveDucks();
+    
+        // 切换按钮点击事件
+        let isMoving = true;
+        toggleBtn.addEventListener('click', () => {
+            isMoving = !isMoving;
+            if (isMoving) {
+                toggleBtn.textContent = '停止移动';
+                moveLandDucks();
+                moveDucks();
+            } else {
+                toggleBtn.textContent = '开始移动';
+                cancelAnimationFrame(animationId);
+                cancelAnimationFrame(landAnimationId);
+                animationId = null;
+                landAnimationId = null;
+            }
+        });
+        
+        // 获取controls容器
+        const controlsContainer = document.getElementById('controls');
+        
+        // 添加统计按钮
+        const countBtn = document.createElement('button');
+        countBtn.textContent = '统计鸭子数量';
+        countBtn.id = 'countBtn'; // 添加ID
+        countBtn.style.padding = '10px 20px';
+        countBtn.style.marginLeft = '10px';
+        countBtn.style.backgroundColor = '#4CAF50';
+        countBtn.style.color = 'white';
+        countBtn.style.border = 'none';
+        countBtn.style.borderRadius = '5px';
+        countBtn.style.cursor = 'pointer';
+        countBtn.style.fontSize = '16px';
+        controlsContainer.appendChild(countBtn);
+        
+        // 添加结果显示区域
+        const resultDiv = document.createElement('div');
+        resultDiv.style.position = 'fixed';
+        resultDiv.style.right = '25px'; // 改为右侧
+        resultDiv.style.top = '50px';
+        resultDiv.style.padding = '10px';
+        resultDiv.style.backgroundColor = 'white';
+        resultDiv.style.borderRadius = '4px';
+        resultDiv.style.boxShadow = '0 2px 5px rgba(0,0,0,0.2)';
+        resultDiv.style.display = 'none';
+        document.getElementById('instructions').appendChild(resultDiv);
+        
+        // 统计按钮点击事件
+        let isShowing = false;
+        countBtn.addEventListener('click', () => {
+            isShowing = !isShowing;
+            
+            if(isShowing) {
+                const landLarge = landDucks.filter(d => d.classList.contains('large')).length;
+                const landSmall = landDucks.filter(d => d.classList.contains('small')).length;
+                const waterLarge = waterDucks.filter(d => d.classList.contains('large')).length;
+                const waterSmall = waterDucks.filter(d => d.classList.contains('small')).length;
+                
+                resultDiv.innerHTML = `
+                    <p>水中鸭子: ${waterDucks.length}只</p>
+                    <p>- 大鸭子: ${waterLarge}只</p>
+                    <p>- 小鸭子: ${waterSmall}只</p>
+                    <p>岸上鸭子: ${landDucks.length}只</p>
+                    <p>- 大鸭子: ${landLarge}只</p>
+                    <p>- 小鸭子: ${landSmall}只</p>
+                `;
+                resultDiv.style.display = 'block';
+            } else {
+                resultDiv.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

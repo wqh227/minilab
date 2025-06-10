@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>窗户平行移动演示</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        #background {
+            position: absolute;
+            width: 70%; /* 调整宽度 */
+            height: 70%; /* 调整高度 */
+            object-fit: cover;
+            z-index: 1;
+            left: 15%; /* 居中对齐 */
+            top: 15%; /* 居中对齐 */
+        }
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+        }
+        #controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 3;
+        }
+        #autoMoveBtn,#clearBtn {
+            padding: 10px 20px;
+            margin-left: 10px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        #autoMoveBtn:hover,#clearBtn:hover {
+            background-color: #2980b9;
+        }
+        #instructions {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 3;
+            max-width: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div id="instructions">
+        <h3>窗户平行移动演示</h3>
+        <p>点击并拖动窗户可以左右移动。窗户会沿着轨道平移，移动后会留下移动轨迹。</p>
+        <p>点击"自动移动"按钮窗户将自动移动多次，点击"清除轨迹"按钮可以重置演示。</p>
+    </div>
+    <div id="container">
+        <img id="background" src="../assets/images/ShardLondon2025_ZH-CN0722863055_1366x768.jpg" alt="风景背景">
+        
+        <canvas id="canvas"></canvas>
+        <div id="controls">
+            <button id="autoMoveBtn">自动移动</button>
+            <button id="clearBtn">清除轨迹</button>
+        </div>
+    </div>
+
+    <script>
+        // 获取Canvas元素和上下文
+        //<img id="background" src="https://cn.bing.com/th?id=OHR.ShardLondon2025_ZH-CN0722863055_1366x768.jpg" alt="风景背景">
+        //https://img.freepik.com/free-photo/beautiful-shot-mountains-trees-with-fog_181624-24367.jpg
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const clearBtn = document.getElementById('clearBtn');
+        
+        // 设置Canvas大小为窗口大小
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        // 初始调整Canvas大小
+        resizeCanvas();
+        
+        // 窗口大小变化时调整Canvas大小
+        window.addEventListener('resize', resizeCanvas);
+        
+        // 窗户和轨道的属性
+        const trackHeight = 10;
+        const windowWidth = 200;  // 窗户宽度
+        const windowHeight = 300; // 窗户高度
+        let windowX = canvas.width / 2 - windowWidth / 2;
+        const windowY = canvas.height / 2 - windowHeight / 2 + 50; // 向下移动窗户
+        const trackY = windowY + windowHeight;
+        const trackLength = canvas.width * 0.7; // 轨道长度
+        const trackX = canvas.width / 2 - trackLength / 2;
+        
+        // 拖拽相关变量
+        let isDragging = false;
+        let dragOffsetX = 0;
+        let startDragX = 0; // 记录拖动开始位置
+        
+        // 存储窗户移动轨迹的数组
+        let trailPositions = [];
+        
+        // 创建离屏Canvas用于裁剪背景图片
+        const offscreenCanvas = document.createElement('canvas');
+        const offscreenCtx = offscreenCanvas.getContext('2d');
+        offscreenCanvas.width = canvas.width;
+        offscreenCanvas.height = canvas.height;
+        
+        // 加载背景图片
+        const backgroundImg = new Image();
+        backgroundImg.src = document.getElementById('background').src;
+        backgroundImg.onload = function() {
+            draw();
+        };
+        
+        // 绘制墙壁
+        function drawWall() {
+            // 使用单一的米色作为墙壁颜色
+            ctx.fillStyle = '#e8e0d8';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        
+        // 绘制轨道
+        function drawTrack() {
+            ctx.fillStyle = '#555';
+            ctx.fillRect(trackX, trackY, trackLength, trackHeight);
+            
+            // 添加轨道装饰
+            ctx.fillStyle = '#777';
+            for (let i = 0; i < trackLength; i += 30) {
+                ctx.fillRect(trackX + i, trackY - 2, 15, 2);
+            }
+        }
+        
+        // 绘制窗户
+        function drawWindow(x, y, isOriginal = false) {
+            const frameWidth = 15; // 窗框宽度
+            const glassWidth = windowWidth - frameWidth * 2;
+            const glassHeight = windowHeight - frameWidth * 2;
+            
+            if (!isOriginal) {
+                // 绘制当前窗户的玻璃部分（显示背景）
+                offscreenCtx.clearRect(0, 0, offscreenCanvas.width, offscreenCanvas.height);
+                
+                const scale = Math.max(
+                    canvas.width / backgroundImg.width,
+                    canvas.height / backgroundImg.height
+                );
+                const scaledWidth = backgroundImg.width * scale;
+                const scaledHeight = backgroundImg.height * scale;
+                const offsetX = (canvas.width - scaledWidth) / 2;
+                const offsetY = (canvas.height - scaledHeight) / 2;
+                
+                offscreenCtx.drawImage(
+                    backgroundImg,
+                    offsetX,
+                    offsetY,
+                    scaledWidth,
+                    scaledHeight
+                );
+                
+                ctx.drawImage(
+                    offscreenCanvas,
+                    x + frameWidth,
+                    y + frameWidth,
+                    glassWidth,
+                    glassHeight,
+                    x + frameWidth,
+                    y + frameWidth,
+                    glassWidth,
+                    glassHeight
+                );
+                
+                // 绘制完整的窗户框架
+                ctx.fillStyle = 'rgb(120, 90, 60)';
+                ctx.fillRect(x, y, windowWidth, frameWidth); // 上框
+                ctx.fillRect(x, y + windowHeight - frameWidth, windowWidth, frameWidth); // 下框
+                ctx.fillRect(x, y, frameWidth, windowHeight); // 左框
+                ctx.fillRect(x + windowWidth - frameWidth, y, frameWidth, windowHeight); // 右框
+                
+                // 添加十字框架
+                ctx.fillRect(x, y + windowHeight/2 - frameWidth/2, windowWidth, frameWidth); // 水平框架
+                ctx.fillRect(x + windowWidth/2 - frameWidth/2, y, frameWidth, windowHeight); // 垂直框架
+                
+                // 窗户把手
+                ctx.fillStyle = 'rgba(80, 80, 80, 1)';
+                ctx.fillRect(x + windowWidth - 30, y + windowHeight / 2 - 10, 15, 20);
+                
+                // 添加阴影
+                //ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                //ctx.fillRect(x + windowWidth, y, 5, windowHeight);
+                //ctx.fillRect(x, y + windowHeight, windowWidth + 5, 5);
+            } else {
+                // 轨迹窗户只绘制简单的方框
+                ctx.fillStyle = 'rgba(200, 90, 60, 0.8)';
+                ctx.fillRect(x, y, windowWidth, frameWidth); // 上框
+                ctx.fillRect(x, y + windowHeight - frameWidth, windowWidth, frameWidth); // 下框
+                ctx.fillRect(x, y, frameWidth, windowHeight); // 左框
+                ctx.fillRect(x + windowWidth - frameWidth, y, frameWidth, windowHeight); // 右框
+            }
+        }
+        
+        // 绘制场景
+        function draw() {
+            // 清除Canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制墙壁
+            drawWall();
+            
+            // 绘制轨道
+            drawTrack();
+            
+            // 绘制轨迹
+            for (const pos of trailPositions) {
+                drawWindow(pos, windowY, true);
+            }
+            
+            // 绘制当前窗户
+            drawWindow(windowX, windowY);
+        }
+        
+        // 检查点是否在窗户内
+        function isPointInWindow(x, y) {
+            return x >= windowX && x <= windowX + windowWidth &&
+                   y >= windowY && y <= windowY + windowHeight;
+        }
+        
+        // 鼠标按下事件
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            
+            if (isPointInWindow(mouseX, mouseY)) {
+                isDragging = true;
+                dragOffsetX = mouseX - windowX;
+                startDragX = windowX; // 记录开始拖动的位置
+                // 在开始拖动时添加轨迹
+                trailPositions.push(windowX);
+                draw();
+            }
+        });
+        
+        // 鼠标移动事件
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            
+            // 计算新的窗户位置，限制在轨道范围内
+            let newX = mouseX - dragOffsetX;
+            newX = Math.max(trackX, Math.min(trackX + trackLength - windowWidth, newX));
+            
+            // 只更新窗户位置，不添加轨迹
+            windowX = newX;
+            draw();
+        });
+
+        // 触摸事件支持
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            const touchX = touch.clientX - rect.left;
+            const touchY = touch.clientY - rect.top;
+            
+            if (isPointInWindow(touchX, touchY)) {
+                isDragging = true;
+                dragOffsetX = touchX - windowX;
+                startDragX = windowX; // 记录开始触动的位置
+                // 在开始触动时添加轨迹
+                trailPositions.push(windowX);
+                draw();
+            }
+        });
+        
+        canvas.addEventListener('touchmove', (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            const touchX = touch.clientX - rect.left;
+            
+            // 计算新的窗户位置，限制在轨道范围内
+            let newX = touchX - dragOffsetX;
+            newX = Math.max(trackX, Math.min(trackX + trackLength - windowWidth, newX));
+            
+            // 更新窗户位置，但不添加轨迹
+            windowX = newX;
+            draw();
+        });
+        
+        // 鼠标释放事件
+        canvas.addEventListener('mouseup', () => {
+            if (isDragging) {
+                isDragging = false;
+                // 确保窗户停在最后的位置
+                draw();
+            }
+        });
+        
+        // 鼠标离开Canvas事件
+        canvas.addEventListener('mouseleave', () => {
+            if (isDragging) {
+                isDragging = false;
+                // 确保窗户停在最后的位置
+                draw();
+            }
+        });
+        
+        // 触摸结束事件
+        canvas.addEventListener('touchend', () => {
+            if (isDragging) {
+                isDragging = false;
+                // 确保窗户停在最后的位置
+                draw();
+            }
+        });
+        
+        // 窗口大小变化时重新调整
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            offscreenCanvas.width = canvas.width;
+            offscreenCanvas.height = canvas.height;
+            windowX = canvas.width / 2 - windowWidth / 2;
+            draw();
+        });
+        
+        // 清除按钮点击事件
+        clearBtn.addEventListener('click', () => {
+            trailPositions = [];
+            windowX = canvas.width / 2 - windowWidth / 2; // 重置窗户位置到中间
+            draw();
+        });
+        
+        // 初始绘制
+        draw();
+        
+        // 添加自动移动相关变量和函数
+        let isAutoMoving = false;
+        let moveCount = 0;
+        const totalMoves = Math.floor(Math.random() * 4) + 5;
+        
+        // 自动移动函数
+        async function autoMove() {
+            if (isAutoMoving) return;
+            isAutoMoving = true;
+            moveCount = 0;
+            
+            while (moveCount < totalMoves) {
+                // 生成随机目标位置（在轨道范围内）
+                const targetX = trackX + Math.random() * (trackLength - windowWidth);
+                
+                // 添加当前位置到轨迹
+                trailPositions.push(windowX);
+                
+                // 平滑移动到目标位置
+                const steps = 50;
+                const dx = (targetX - windowX) / steps;
+                
+                for (let i = 0; i < steps; i++) {
+                    windowX += dx;
+                    draw();
+                    await new Promise(resolve => setTimeout(resolve, 20));
+                }
+                
+                // 短暂停顿
+                await new Promise(resolve => setTimeout(resolve, 500));
+                moveCount++;
+            }
+            
+            isAutoMoving = false;
+        }
+        
+        // 添加自动移动按钮事件监听器
+        const autoMoveBtn = document.getElementById('autoMoveBtn');
+        autoMoveBtn.addEventListener('click', autoMove);
+        
+        // 修改清除按钮事件，确保在自动移动时也能正常工作
+        clearBtn.addEventListener('click', () => {
+            isAutoMoving = false;
+            moveCount = 0;
+            trailPositions = [];
+            windowX = canvas.width / 2 - windowWidth / 2;
+            draw();
+        });
+    </script>
+</body>
+</html>
