@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的房间 · 方位练习</title>
+<style>
+    :root {
+        --ink: #16233c; --muted: #6c7a90; --line: #e3e9f2;
+        --paper: #f5f7fb; --white: #fff; --navy: #0c1b2a;
+        /* 默认男生版（蓝色系） */
+        --accent: #3b82f6; --accent2: #60a5fa;
+        --wall1: #e8f1ff; --wall2: #cfe1fb;
+        --hero1: #0a1626; --hero2: #102944; --hero3: #0c2036;
+        --ok: #16a34a; --bad: #e11d48;
+        --radius: 18px;
+    }
+    body.girl {
+        --accent: #ec4899; --accent2: #f472b6;
+        --wall1: #fdeaf2; --wall2: #f8d9e7;
+        --hero1: #2a0f22; --hero2: #4a1b3c; --hero3: #2a0f22;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; overflow-x: hidden; }
+    body {
+        color: var(--ink); background: var(--paper);
+        font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    .hero {
+        background: linear-gradient(125deg, var(--hero1) 0%, var(--hero2) 52%, var(--hero3) 100%);
+        color: #fff; padding: 24px 20px 56px; position: relative; overflow: hidden;
+    }
+    .hero::before {
+        content: ""; position: absolute; inset: 0;
+        background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+                          linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+        background-size: 52px 52px; pointer-events: none;
+    }
+    .hero-inner { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; }
+    .eyebrow {
+        display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px;
+        border: 1px solid rgba(255,255,255,.18); border-radius: 999px;
+        background: rgba(255,255,255,.07); font-size: 12px; letter-spacing: 2px;
+        font-weight: 600; color: #cfe3e6;
+    }
+    .hero h1 { margin: 14px 0 8px; font-size: clamp(24px, 5vw, 38px); letter-spacing: -.5px; }
+    .hero p { margin: 0; color: #b6c9d8; font-size: 14px; line-height: 1.8; }
+
+    .main { max-width: 1040px; margin: -30px auto 0; padding: 0 18px 46px; position: relative; z-index: 2; }
+    .card {
+        background: var(--white); border: 1px solid var(--line);
+        border-radius: var(--radius); box-shadow: 0 14px 40px rgba(22,35,60,.08);
+        padding: 20px; margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 18px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .tag { font-size: 11px; font-weight: 700; color: var(--accent); background: var(--wall1); padding: 4px 10px; border-radius: 999px; }
+
+    /* 主题切换 */
+    .card h2 .btn { padding: 6px 12px; font-size: 12px; border-radius: 9px; }
+    .theme-switch { display: inline-flex; gap: 6px; margin-left: auto; }
+    .theme-btn {
+        padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px;
+        background: #fff; color: var(--muted); font: inherit; font-size: 13px;
+        font-weight: 700; cursor: pointer; transition: all .2s ease;
+    }
+    .theme-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 5px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+    /* 房间 + 罗盘 */
+    .stage { display: flex; gap: 20px; flex-wrap: wrap; align-items: stretch; justify-content: center; }
+    .room-wrap { flex: 0 1 620px; min-width: 280px; max-width: 620px; }
+    .room {
+        position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 260px;
+        border-radius: 16px; overflow: hidden;
+        background: linear-gradient(160deg, var(--wall1) 0%, var(--wall2) 100%);
+        border: 2px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+        box-shadow: inset 0 0 0 6px rgba(255,255,255,.35);
+    }
+    .slot {
+        position: absolute; width: 26%; max-width: 132px; padding: 9px 5px;
+        border-radius: 14px; background: rgba(255,255,255,.92);
+        border: 2px solid color-mix(in srgb, var(--accent) 30%, #fff);
+        box-shadow: 0 6px 14px rgba(0,0,0,.1);
+        text-align: center; cursor: default;
+        transition: left .35s ease, top .35s ease, transform .35s ease;
+    }
+    .slot .ic { font-size: 40px; line-height: 1.1; display: block; }
+    .slot .nm { font-size: 15px; font-weight: 800; color: var(--ink); margin-top: 3px; display: block; }
+    .slot[data-pos="up"]    { left: 50%; top: 4%;  transform: translateX(-50%); }
+    .slot[data-pos="down"]  { left: 50%; bottom: 4%; transform: translateX(-50%); }
+    .slot[data-pos="left"]  { left: 2%;  top: 50%; transform: translateY(-50%); }
+    .slot[data-pos="right"] { right: 2%; top: 50%; transform: translateY(-50%); }
+    .slot[data-pos="center"]{ left: 50%; top: 50%; transform: translate(-50%,-50%); }
+    .room-label {
+        position: absolute; font-size: 10px; font-weight: 700;
+        color: color-mix(in srgb, var(--accent) 70%, #475569); opacity: .8;
+    }
+    .room-label[data-pos="up"]{ left: 50%; top: 3px; transform: translateX(-50%); }
+    .room-label[data-pos="down"]{ left: 50%; bottom: 3px; transform: translateX(-50%); }
+    .room-label[data-pos="left"]{ left: 5px; top: 50%; }
+    .room-label[data-pos="right"]{ right: 5px; top: 50%; }
+
+    .compass-wrap { flex: 0 0 178px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .compass {
+        width: 158px; height: 158px; border-radius: 50%; position: relative;
+        background: radial-gradient(circle at 38% 32%, #fff, #eef2f8);
+        border: 3px solid var(--navy);
+        box-shadow: 0 8px 20px rgba(0,0,0,.18), inset 0 0 0 6px rgba(255,255,255,.6);
+    }
+    .compass.hidden { visibility: hidden; }
+    .compass-face { position: absolute; inset: 0; transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+    .dir-label {
+        position: absolute; font-size: 15px; font-weight: 900; color: var(--navy);
+        left: 50%; top: 50%; transform: translate(-50%,-50%);
+    }
+    .dir-label[data-dir="N"]{ top: 14px; }
+    .dir-label[data-dir="E"]{ left: calc(100% - 18px); }
+    .dir-label[data-dir="S"]{ top: calc(100% - 16px); }
+    .dir-label[data-dir="W"]{ left: 16px; }
+    .dir-label.dim { visibility: hidden; }
+    .needle {
+        position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+        border-left: 7px solid transparent; border-right: 7px solid transparent;
+        border-bottom: 46px solid var(--accent);
+        transform: translate(-50%,-92%);
+        filter: drop-shadow(0 2px 3px rgba(0,0,0,.25));
+    }
+    .needle::after {
+        content: ""; position: absolute; left: -7px; top: 46px;
+        border-left: 7px solid transparent; border-right: 7px solid transparent;
+        border-top: 34px solid #94a3b8;
+    }
+    .compass-center {
+        position: absolute; left: 50%; top: 50%; width: 12px; height: 12px;
+        background: var(--navy); border-radius: 50%; transform: translate(-50%,-50%);
+    }
+    .compass-tip { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; }
+    .compass-controls {
+        width: 178px; display: flex; flex-direction: column; align-items: center; gap: 7px;
+        padding: 12px 10px; border-radius: 14px; background: #f8fafc; border: 1px solid var(--line);
+    }
+    .compass-controls .ctl-label { font-size: 12px; }
+    .compass-btn-row { display: flex; gap: 6px; width: 100%; }
+    .compass-controls .btn { flex: 1; padding: 7px 6px; font-size: 12px; }
+    .compass-controls .sel { height: 34px; font-size: 12px; width: 100%; }
+
+    /* 控制条 */
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+    .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        padding: 10px 16px; border: none; border-radius: 11px;
+        font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+        transition: transform .2s ease, filter .2s ease, box-shadow .2s ease;
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent2), var(--accent)); color: #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent); }
+    .btn-next { background: linear-gradient(135deg, var(--accent2), var(--accent)); color: #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent); }
+    .btn-ghost { background: #f1f5f9; color: #475569; border: 1px solid var(--line); }
+    .sel {
+        height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px;
+        background: #f8fafc; color: var(--ink); font: inherit; font-size: 13px;
+        font-weight: 600; outline: none; cursor: pointer;
+    }
+    .ctl-label { font-size: 13px; color: var(--muted); font-weight: 700; }
+    .divider { width: 1px; height: 22px; background: var(--line); margin: 0 2px; }
+
+    /* 题目 */
+    .step-box {
+        border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+        margin-bottom: 14px; background: #fcfdff;
+    }
+    .step-box:last-child { margin-bottom: 0; }
+    .step-head {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; flex-wrap: wrap;
+        font-size: 14px; font-weight: 700; color: var(--ink);
+        margin-bottom: 12px;
+    }
+    .step-title { flex: 1 1 auto; min-width: 210px; }
+    .step-head b {
+        background: var(--accent); color: #fff; border-radius: 8px;
+        padding: 3px 10px; font-size: 12px; margin-right: 4px;
+    }
+    .step-actions { margin-top: 0; flex: 0 0 auto; }
+    .step-title .tag { margin-left: 6px; }
+    .q-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .q-item {
+        padding: 13px 15px; border: 1px solid var(--line); border-radius: 13px;
+        background: #f8fafc; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        font-size: 14px; font-weight: 600;
+    }
+    .q-item .qn {
+        flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--accent);
+        color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800;
+    }
+    .q-item select {
+        height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 9px;
+        background: #fff; font: inherit; font-size: 13px; font-weight: 700;
+        color: var(--ink); cursor: pointer; outline: none;
+    }
+    .q-item select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
+    .q-item .mark { margin-left: auto; font-size: 17px; font-weight: 900; min-width: 20px; text-align: center; }
+    .q-item.ok { background: #f0fdf4; border-color: #bbf7d0; }
+    .q-item.bad { background: #fef2f2; border-color: #fecaca; }
+    .q-item.ok .mark { color: var(--ok); }
+    .q-item.bad .mark { color: var(--bad); }
+
+    .result-msg {
+        margin-top: 14px; padding: 12px 16px; border-radius: 12px;
+        font-size: 14px; font-weight: 700; text-align: center; display: none;
+    }
+    .result-msg.show { display: block; }
+    .result-msg.ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .result-msg.bad { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .clue-banner {
+        margin: 0 0 10px; padding: 12px 16px; border-radius: 12px;
+        background: linear-gradient(120deg, var(--wall1), #fffbeb);
+        border: 1px solid color-mix(in srgb, var(--accent) 25%, #fde68a);
+        font-size: 14px; line-height: 1.7; color: var(--ink);
+    }
+    .clue-banner b { color: var(--accent); }
+    .clue-banner .key { font-size: 16px; }
+    .info-banner {
+        margin: 0 0 14px; padding: 12px 16px; border-radius: 12px;
+        background: #f8fafc; border: 1px solid var(--line);
+        font-size: 13px; line-height: 1.7; color: var(--muted);
+    }
+    .info-banner b { color: var(--accent); }
+
+        @media (max-width: 640px) {
+            .hero { padding: 18px 16px 50px; }
+            .main { padding: 0 12px 40px; }
+            .card { padding: 15px; }
+            .q-list { grid-template-columns: 1fr; }
+            .compass-wrap {
+                flex: 1 1 100%; flex-direction: row; align-items: center;
+                flex-wrap: nowrap; justify-content: center; gap: 8px;
+            }
+            .compass { width: 124px; height: 124px; flex: 0 0 124px; }
+            .needle { border-left-width: 6px; border-right-width: 6px; border-bottom-width: 36px; }
+            .needle::after { left: -6px; top: 36px; border-left-width: 6px; border-right-width: 6px; border-top-width: 26px; }
+            .dir-label { font-size: 13px; }
+            .dir-label[data-dir="N"]{ top: 8px; }
+            .dir-label[data-dir="E"]{ left: calc(100% - 15px); }
+            .dir-label[data-dir="S"]{ top: calc(100% - 14px); }
+            .dir-label[data-dir="W"]{ left: 10px; }
+            .compass-tip { display: none; }
+            .compass-controls { order: 2; width: 138px; flex: 0 1 138px; padding: 8px 6px; gap: 5px; }
+            .controls .btn { flex: 1 1 auto; }
+            .step-title { width: 100%; min-width: 0; }
+            .step-actions { width: 100%; justify-content: flex-end; flex-wrap: nowrap; gap: 5px; }
+            .step-actions .ctl-label { font-size: 12px; }
+            .step-actions .sel { height: 30px; padding: 0 5px; font-size: 12px; }
+            .step-actions .btn { flex: 0 0 auto; padding: 7px 8px; font-size: 11px; }
+            .slot { width: 26%; max-width: 92px; padding: 6px 3px; }
+            .slot .ic { font-size: 30px; }
+            .slot .nm { font-size: 12px; }
+        }
+</style>
+</head>
+<body>
+<header class="hero">
+    <div class="hero-inner">
+        <h1>我的房间 · 方位练习</h1>
+        <p>先看线索调整罗盘认清东、南、西、北，再说说房间里每件物品分别在什么方向。</p>
+    </div>
+</header>
+
+<main class="main">
+    <section class="card">
+        <h2>房间示意图
+            <span class="tag" id="layoutTag">布局 1</span>
+            <button class="btn btn-ghost" id="shuffleBtn" type="button">换布局</button>
+            <span class="theme-switch">
+                <button class="theme-btn" data-theme="girl" type="button">女生版</button>
+                <button class="theme-btn active" data-theme="boy" type="button">男生版</button>
+            </span>
+        </h2>
+
+        <div class="stage">
+            <div class="room-wrap">
+                <div class="room" id="room"></div>
+            </div>
+            <div class="compass-wrap">
+                <div class="compass" id="compass">
+                    <div class="compass-face" id="compassFace">
+                        <span class="dir-label" data-dir="N">北</span>
+                        <span class="dir-label" data-dir="E">东</span>
+                        <span class="dir-label" data-dir="S">南</span>
+                        <span class="dir-label" data-dir="W">西</span>
+                        <div class="needle" id="needle"></div>
+                    </div>
+                    <div class="compass-center"></div>
+                </div>
+                <div class="compass-tip" id="compassTip">罗盘：北在上</div>
+                <div class="compass-controls">
+                    <span class="ctl-label">转罗盘</span>
+                    <div class="compass-btn-row">
+                        <button class="btn btn-ghost" id="rotCCW" type="button">↺ 左转</button>
+                        <button class="btn btn-ghost" id="rotCW" type="button">右转 ↻</button>
+                    </div>
+                    <span class="ctl-label">罗盘显示</span>
+                    <select class="sel" id="compassMode">
+                        <option value="full">完整显示</option>
+                        <option value="hide">隐藏罗盘</option>
+                        <option value="one">只显示一个方向</option>
+                    </select>
+                    <select class="sel" id="oneDir" style="display:none">
+                        <option value="N">北</option>
+                        <option value="E">东</option>
+                        <option value="S">南</option>
+                        <option value="W">西</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>试一试</h2>
+        <div class="clue-banner" id="clueBanner"></div>
+        <div class="info-banner">
+            <b>说明：</b>房间的朝向不一定是上北下南。先根据下面的线索认清方向，再选每题的答案。罗盘可以自己转动着看哦。<br>
+            <b>第一步</b>判断每样物品靠房间的哪一面；<b>第二步</b>判断一样东西在另一样东西的哪一面。
+        </div>
+        <div class="step-box">
+            <div class="step-head">
+                <div class="step-title"><b>第一步</b> · 判断物品靠房间的哪一面 <span class="tag" id="roundTag1">第 1 组</span></div>
+                <div class="controls step-actions">
+                    <span class="ctl-label">题量</span>
+                    <select class="sel" id="qCount1">
+                        <option value="2">2 题</option>
+                        <option value="4" selected>4 题</option>
+                        <option value="6">6 题</option>
+                        <option value="8">8 题</option>
+                    </select>
+                    <button class="btn btn-ghost" id="newQ1" type="button">下一组题</button>
+                    <button class="btn btn-ghost" id="reset1" type="button">重置</button>
+                    <button class="btn btn-next" id="check1" type="button">检查答案</button>
+                </div>
+            </div>
+            <div class="q-list" id="questions1"></div>
+            <div class="result-msg" id="result1"></div>
+        </div>
+
+        <div class="step-box">
+            <div class="step-head">
+                <div class="step-title"><b>第二步</b> · 一样东西在另一样东西的哪一面 <span class="tag" id="roundTag2">第 1 组</span></div>
+                <div class="controls step-actions">
+                    <span class="ctl-label">题量</span>
+                    <select class="sel" id="qCount2">
+                        <option value="2">2 题</option>
+                        <option value="4" selected>4 题</option>
+                        <option value="6">6 题</option>
+                        <option value="8">8 题</option>
+                    </select>
+                    <button class="btn btn-ghost" id="newQ2" type="button">下一组题</button>
+                    <button class="btn btn-ghost" id="reset2" type="button">重置</button>
+                    <button class="btn btn-next" id="check2" type="button">检查答案</button>
+                </div>
+            </div>
+            <div class="q-list" id="questions2"></div>
+            <div class="result-msg" id="result2"></div>
+        </div>
+    </section>
+</main>
+
+<script>
+(function () {
+    // 物品定义
+    const ITEMS = [
+        { key: 'desk',      name: '书桌', icon: '🪑' },
+        { key: 'bed',       name: '床',   icon: '🛏️' },
+        { key: 'wardrobe',  name: '衣柜', icon: '🗄️' },
+        { key: 'window',    name: '窗户', icon: '🪟' },
+        { key: 'bookshelf', name: '书橱', icon: '📚' }
+    ];
+    const ITEM_MAP = {};
+    ITEMS.forEach(it => ITEM_MAP[it.key] = it);
+
+    // 房间 5 个物理位置：上/右/下/左/中（屏幕方位）
+    const SLOTS = ['up', 'right', 'down', 'left', 'center'];
+    // 坐标（x 右正，y 上正）
+    const SLOT_POS = { up:[0,1], right:[1,0], down:[0,-1], left:[-1,0], center:[0,0] };
+    // 屏幕方位索引：上0 右1 下2 左3（顺时针）
+    const SCREEN_IDX = { up:0, right:1, down:2, left:3 };
+    // 方向标签（顺时针）：北 东 南 西
+    const DIR_NAMES = ['北', '东', '南', '西'];
+    const DIR_LETTER = { 0:'N', 1:'E', 2:'S', 3:'W' };
+
+    let rotation = 0;          // 罗盘朝向（学生自己转，纯显示，不影响答案）：北在哪个屏幕方位
+    let roomFacing = 0;        // 房间真实朝向：屏幕"上"对应哪个方向索引（0北1东2南3西），随机，决定答案
+    let assignment = {};       // itemKey -> slotName
+    let layoutNo = 1;
+    let questions1 = [];       // 第一步：物品靠房间哪一面 {key, answer}
+    let questions2 = [];       // 第二步：A 在 B 的哪一面 {aKey, bKey, answer}
+    let roundNo1 = 0, roundNo2 = 0;
+    let clueKey = null;        // 线索物品（第一步不重复问它，第二步照常参与）
+
+    const room = document.getElementById('room');
+    const compassFace = document.getElementById('compassFace');
+    const compass = document.getElementById('compass');
+    const compassTip = document.getElementById('compassTip');
+    const compassMode = document.getElementById('compassMode');
+    const oneDir = document.getElementById('oneDir');
+
+    // 两个独立区块的 DOM 与状态
+    const blocks = {
+        1: { list: document.getElementById('questions1'), result: document.getElementById('result1'),
+             count: document.getElementById('qCount1') },
+        2: { list: document.getElementById('questions2'), result: document.getElementById('result2'),
+             count: document.getElementById('qCount2') }
+    };
+
+    // 屏幕方位 -> 真实方向标签（由房间朝向 roomFacing 决定，与罗盘 rotation 无关）
+    // roomFacing = 屏幕"上"对应的真实方向索引；顺时针：上0 右1 下2 左3
+    function screenDirToName(sDir) {
+        const sIdx = SCREEN_IDX[sDir];
+        return DIR_NAMES[(roomFacing + sIdx) % 4];
+    }
+
+    // A 相对 B 的屏幕方位（仅返回纯上下左右，斜向返回 null）
+    function relativeScreenDir(slotA, slotB) {
+        const a = SLOT_POS[slotA], b = SLOT_POS[slotB];
+        const dx = a[0] - b[0], dy = a[1] - b[1];
+        if (dx === 0 && dy > 0) return 'up';
+        if (dx === 0 && dy < 0) return 'down';
+        if (dy === 0 && dx > 0) return 'right';
+        if (dy === 0 && dx < 0) return 'left';
+        return null;
+    }
+
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // 随机布局：给定随机的房间朝向，把物品分配到 5 个位置（窗户不放在正中）
+    function newLayout() {
+        roomFacing = Math.floor(Math.random() * 4); // 随机房间朝向
+        const slots = shuffle(SLOTS.slice());
+        // 保证窗户不在 center：把窗户与"中"位的物品对调
+        const winIdx = ITEMS.findIndex(it => it.key === 'window');
+        if (slots[winIdx] === 'center') {
+            const centerSlotIdx = slots.indexOf('center');
+            const swapIdx = (centerSlotIdx + 1 + Math.floor(Math.random() * 4)) % 5;
+            [slots[winIdx], slots[swapIdx]] = [slots[swapIdx], slots[winIdx]];
+        }
+        assignment = {};
+        ITEMS.forEach((it, i) => assignment[it.key] = slots[i]);
+        layoutNo++;
+        document.getElementById('layoutTag').textContent = '布局 ' + layoutNo;
+        renderRoom();
+        renderClue();
+    }
+
+    // 线索：随机挑选一个物品，告诉学生它朝向哪一面（由此可推断房间朝向）
+    function renderClue() {
+        const candidates = ITEMS.filter(it => assignment[it.key] !== 'center');
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        clueKey = pick.key;
+        const dir = screenDirToName(assignment[pick.key]);
+        document.getElementById('clueBanner').innerHTML =
+            '<b>线索：</b>' + pick.icon + ' ' + pick.name + ' 靠房间的 <b class="key">' + dir + '</b> 面。';
+    }
+
+    function renderRoom() {
+        room.innerHTML = '';
+        SLOTS.forEach(pos => {
+            const key = Object.keys(assignment).find(k => assignment[k] === pos);
+            const item = ITEM_MAP[key];
+            const el = document.createElement('div');
+            el.className = 'slot';
+            el.dataset.pos = pos;
+            el.dataset.item = key;
+            el.innerHTML = '<span class="ic">' + item.icon + '</span><span class="nm">' + item.name + '</span>';
+            room.appendChild(el);
+        });
+    }
+
+    // 旋转罗盘：纯粹是学生自己转动查看，不影响房间朝向与题目答案
+    function rotate(dir) {
+        rotation = (rotation + dir + 4) % 4;
+        renderCompass();
+    }
+
+    function renderCompass() {
+        // 盘面旋转：北的屏幕方位 = rotation，顺时针 rotation*90°
+        compassFace.style.transform = 'rotate(' + (rotation * 90) + 'deg)';
+        // 每个方向标签反向旋转保持正立
+        compassFace.querySelectorAll('.dir-label').forEach(el => {
+            el.style.transform = 'translate(-50%,-50%) rotate(' + (-rotation * 90) + 'deg)';
+        });
+        compassTip.textContent = '自己转着看 · 北在' + ({0:'上',1:'右',2:'下',3:'左'})[rotation] + '方';
+
+        const mode = compassMode.value;
+        compass.classList.toggle('hidden', mode === 'hide');
+        const tipEl = document.getElementById('compassTip');
+        tipEl.style.visibility = mode === 'hide' ? 'hidden' : 'visible';
+        const labels = compassFace.querySelectorAll('.dir-label');
+        labels.forEach(el => el.classList.remove('dim'));
+        if (mode === 'one') {
+            // 只保留学生选的那一个方向字，其余完全隐藏（看不到字）
+            labels.forEach(el => { if (el.dataset.dir !== oneDir.value) el.classList.add('dim'); });
+        }
+    }
+
+    const SD_CN = { up:'上', right:'右', down:'下', left:'左' };
+
+    // 物品相对房间的朝向：边位映射为方向，正中物品为"中"
+    function facingOf(key) {
+        const slot = assignment[key];
+        return slot === 'center' ? '中' : screenDirToName(slot);
+    }
+    // 第一步：物品靠房间哪一面（"窗户靠房间的（）面"），带"中"选项
+    function generate1() {
+        const n = parseInt(blocks[1].count.value, 10);
+        let pool = shuffle(ITEMS.filter(it => it.key !== clueKey).slice());
+        if (n >= pool.length + 1) pool = pool.concat(ITEMS.filter(it => it.key === clueKey));
+        questions1 = pool.slice(0, Math.min(n, pool.length)).map(it => ({
+            key: it.key, answer: facingOf(it.key)
+        }));
+        roundNo1++;
+        document.getElementById('roundTag1').textContent = '第 ' + roundNo1 + ' 组';
+        render1();
+    }
+    // 第二步：一样东西在另一样东西的哪一面（"床在窗户的（）面"），仅取答案是正向的配对
+    function generate2() {
+        const n = parseInt(blocks[2].count.value, 10);
+        const candidates = [];
+        ITEMS.forEach(a => ITEMS.forEach(b => {
+            if (a.key === b.key) return;
+            const sd = relativeScreenDir(assignment[a.key], assignment[b.key]);
+            if (sd) candidates.push({ aKey: a.key, bKey: b.key, answer: screenDirToName(sd) });
+        }));
+        shuffle(candidates);
+        questions2 = candidates.slice(0, n);
+        roundNo2++;
+        document.getElementById('roundTag2').textContent = '第 ' + roundNo2 + ' 组';
+        render2();
+    }
+
+    function buildRow(i, prompt, withCenter) {
+        const it = document.createElement('div');
+        it.className = 'q-item';
+        it.dataset.index = i;
+        const opts = withCenter
+            ? ['北','东','南','西','中']
+            : ['北','东','南','西'];
+        it.innerHTML =
+            '<span class="qn">' + (i + 1) + '</span>' +
+            '<span>' + prompt + '</span>' +
+            '<select data-index="' + i + '" aria-label="第' + (i+1) + '题方向">' +
+                '<option value="">选方向</option>' +
+                opts.map(d => '<option value="' + d + '">' + d + '</option>').join('') +
+            '</select><span>面</span>' +
+            '<span class="mark"></span>';
+        return it;
+    }
+    function clearResult(b) { b.result.className = 'result-msg'; b.result.textContent = ''; }
+
+    function render1() {
+        const b = blocks[1]; b.list.innerHTML = '';
+        questions1.forEach((q, i) => {
+            const item = ITEM_MAP[q.key];
+            b.list.appendChild(buildRow(i, item.icon + ' ' + item.name + ' 靠房间的', true));
+        });
+        clearResult(b);
+    }
+    function render2() {
+        const b = blocks[2]; b.list.innerHTML = '';
+        questions2.forEach((q, i) => {
+            const a = ITEM_MAP[q.aKey], bb = ITEM_MAP[q.bKey];
+            b.list.appendChild(buildRow(i, a.icon + ' ' + a.name + ' 在 ' + bb.icon + ' ' + bb.name + ' 的', false));
+        });
+        clearResult(b);
+    }
+
+    function check(level) {
+        const b = blocks[level];
+        const qs = level === 1 ? questions1 : questions2;
+        let correct = 0, answered = 0;
+        qs.forEach((q, i) => {
+            const row = b.list.querySelector('.q-item[data-index="' + i + '"]');
+            const sel = row.querySelector('select'), mark = row.querySelector('.mark');
+            row.classList.remove('ok', 'bad');
+            if (sel.value === '') { mark.textContent = '·'; return; }
+            answered++;
+            if (sel.value === q.answer) { row.classList.add('ok'); mark.textContent = '✓'; correct++; }
+            else { row.classList.add('bad'); mark.textContent = '✗'; }
+        });
+        if (answered < qs.length) {
+            b.result.className = 'result-msg show bad';
+            b.result.textContent = '还有题目没有作答哦，选完再检查～';
+        } else if (correct === qs.length) {
+            b.result.className = 'result-msg show ok';
+            b.result.textContent = '全对啦！' + qs.length + ' 道题都答对了，真棒！';
+        } else {
+            b.result.className = 'result-msg show bad';
+            b.result.textContent = '答对了 ' + correct + '/' + qs.length + ' 题，红色的再想想～';
+        }
+    }
+    function reset(level) {
+        const b = blocks[level];
+        b.list.querySelectorAll('select').forEach(s => s.value = '');
+        b.list.querySelectorAll('.q-item').forEach(it => {
+            it.classList.remove('ok', 'bad');
+            it.querySelector('.mark').textContent = '';
+        });
+        clearResult(b);
+    }
+
+    // 事件绑定
+    document.getElementById('rotCCW').addEventListener('click', () => rotate(-1));
+    document.getElementById('rotCW').addEventListener('click', () => rotate(1));
+    document.getElementById('shuffleBtn').addEventListener('click', () => { newLayout(); generate1(); generate2(); });
+    document.getElementById('newQ1').addEventListener('click', generate1);
+    document.getElementById('newQ2').addEventListener('click', generate2);
+    document.getElementById('check1').addEventListener('click', () => check(1));
+    document.getElementById('check2').addEventListener('click', () => check(2));
+    document.getElementById('reset1').addEventListener('click', () => reset(1));
+    document.getElementById('reset2').addEventListener('click', () => reset(2));
+    blocks[1].count.addEventListener('change', generate1);
+    blocks[2].count.addEventListener('change', generate2);
+    compassMode.addEventListener('change', () => {
+        oneDir.style.display = compassMode.value === 'one' ? '' : 'none';
+        renderCompass();
+    });
+    oneDir.addEventListener('change', renderCompass);
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.body.classList.remove('girl', 'boy');
+            if (btn.dataset.theme === 'girl') document.body.classList.add('girl');
+        });
+    });
+    // 选择改变时清除该题标记
+    Object.values(blocks).forEach(b => {
+        b.list.addEventListener('change', e => {
+            if (e.target.tagName === 'SELECT') {
+                const row = e.target.closest('.q-item');
+                row.classList.remove('ok', 'bad');
+                row.querySelector('.mark').textContent = '';
+            }
+        });
+    });
+
+    // 初始化
+    newLayout();
+    document.getElementById('layoutTag').textContent = '布局 1';
+    layoutNo = 1;
+    renderCompass();
+    generate1();
+    generate2();
+})();
+</script>
+</body>
+</html>

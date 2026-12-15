@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html data-page-node-id="phpR44JDt82XJY8acd8jX4" lang="zh-CN">
-<head data-page-node-id="9UIUzJtLKmancpkviZYb0D">
-<script data-page-node-id="owQCPQtPZOUsskIaeKQt5m" src="/page/page_comm/inject.js"></script>
-<meta data-page-node-id="UUpDHzIVEJhfR99MDYtths" charset="UTF-8">
-<meta data-page-node-id="rZGAApxXQG5mhe64PtrNc5" content="width=device-width, initial-scale=1" name="viewport">
-<title data-page-node-id="TJKr7daqg4eDmGXZ04t6vN" data-pnid-children="moHCPjCjpAVXAplIdtmMb9">分一分</title>
-<style data-page-node-id="0Sw6MkDiAMxLAzKPSuSQwK" data-pnid-children="3yF5DjZAQ961kdqVWtUOcV">
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<title>分一分</title>
+<style>
   *{box-sizing:border-box;}
   body{
     margin:0;
@@ -32,7 +31,7 @@
 
   .stageWrap{overflow:hidden;margin:0 auto;position:relative;border-radius:24px;}
   .stage{width:1200px;height:580px;position:relative;transform-origin:top left;
-    border-radius:22px;overflow:hidden;box-shadow:0 12px 30px rgba(80,40,0,.25);}
+    border-radius:22px;overflow:hidden;box-shadow:0 12px 30px rgba(80,40,0,.25);touch-action:none;}
   .wall{position:absolute;inset:0;background:linear-gradient(#fff7e8,#ffe6c4);}
   .wall::after{content:"";position:absolute;inset:0;
     background-image:radial-gradient(#ffcc80 2.2px,transparent 2.2px);
@@ -40,7 +39,7 @@
 
   .btnGrid{position:absolute;left:0;right:0;top:0;z-index:3;}
   .btnCell{
-    position:absolute;cursor:grab;
+    position:absolute;cursor:grab;touch-action:none;
     transition:opacity .3s,transform .2s;user-select:none;
   }
   .btnCell:active{cursor:grabbing;}
@@ -65,38 +64,52 @@
   }
   .dropZone.over{background:rgba(255,236,179,.85);border-color:#ffb300;}
   .dropZone .zoneHead{
-    position:absolute;top:0;left:0;right:0;height:50px;border-radius:11px 11px 0 0;
+    position:absolute;top:0;left:0;right:0;height:50px;
     display:flex;align-items:center;justify-content:center;
-    font-weight:900;font-size:22px;color:#fff;letter-spacing:2px;
-    background:rgba(255,255,255,.55);transition:background .3s;
+    font-weight:900;font-size:22px;color:#e65100;letter-spacing:2px;
+    background:transparent;text-shadow:0 1px 0 rgba(255,255,255,.85);
+    transition:color .3s;pointer-events:none;z-index:4;
   }
   .dropZone .zoneBody{position:absolute;left:8px;right:8px;top:56px;bottom:8px;}
-  .placedBtn{position:absolute;cursor:pointer;transition:transform .15s,opacity .3s;}
+  .placedBtn{position:absolute;cursor:pointer;touch-action:none;transition:transform .15s,opacity .3s;}
   .placedBtn:hover{transform:scale(1.12);}
   .placedBtn svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15));}
+  .dragClone{position:fixed;z-index:9999;pointer-events:none;opacity:.92;transform:scale(1.08);}
+  .dragClone svg{width:100%;height:100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3));}
+
+  @media (max-width:760px){
+    h1{font-size:32px;letter-spacing:3px;text-shadow:2px 3px 0 #ffcc80,4px 5px 0 #ffe0b2;}
+    #sortBtns{gap:12px;margin-top:12px;}
+    #sortBtns button{padding:12px 20px;font-size:18px;min-height:48px;}
+  }
+  @media (max-height:500px){
+    h1{font-size:28px;letter-spacing:2px;}
+    #sortBtns{margin-top:8px;}
+    #sortBtns button{padding:9px 18px;font-size:16px;min-height:40px;}
+  }
 </style>
 </head>
-<body data-page-node-id="n4MDpULsliAHD7RYmNvE5O">
-<div data-page-node-id="MnVUhw8ZqOTkLLl11MaOI4" class="app">
-  <header data-page-node-id="YVtQV0wIA3tptIFwusRzTE"><h1 data-page-node-id="ZYuQiDSOlm06YkKvqnMwFl"><!--pnid:tkDVsEVqzR6Eu8AQ9IyO5H-->分一分</h1></header>
-  <div data-page-node-id="vh2kr1hq1R7XoAKCV14jjA" class="stageWrap" id="stageWrap">
-    <div data-page-node-id="lBHhbellBOf5UsKki2NpdW" class="stage" id="stage">
-      <div data-page-node-id="wEZUe6a9OScTNNlRzZ0tDM" class="wall"></div>
-      <div data-page-node-id="l98bnmQ1ipBhApeeDsMtZg" class="btnGrid" id="btnGrid"></div>
-      <div data-page-node-id="dofZVz2wo3xIAJOwyIjI5Q" class="round" id="round">
-        <div data-page-node-id="V4lRgGb3c5olBanR4Tj8gb" class="detectBar" id="bar"></div>
-        <div data-page-node-id="H39rAAVmFBQ8XXMPscoBEm" class="dropZone" data-box="0" style="left:40px"><div data-page-node-id="RVjkQqZrURV7QRlFmP1zTq" class="zoneHead"></div><div data-page-node-id="8yvhYZ0fcnl5517SoCkeld" class="zoneBody"></div></div>
-        <div data-page-node-id="qccL8gbRp5KzHKyXOGba9X" class="dropZone" data-box="1" style="left:620px"><div data-page-node-id="RJSmO1GmdSwm1SktZh9V9i" class="zoneHead"></div><div data-page-node-id="JEQL6Snge2KMCcLaeue1Cl" class="zoneBody"></div></div>
+<body>
+<div class="app">
+  <header><h1>分一分</h1></header>
+  <div class="stageWrap" id="stageWrap">
+    <div class="stage" id="stage">
+      <div class="wall"></div>
+      <div class="btnGrid" id="btnGrid"></div>
+      <div class="round" id="round">
+        <div class="detectBar" id="bar"></div>
+        <div class="dropZone" data-box="0" style="left:40px"><div class="zoneHead"></div><div class="zoneBody"></div></div>
+        <div class="dropZone" data-box="1" style="left:620px"><div class="zoneHead"></div><div class="zoneBody"></div></div>
       </div>
     </div>
   </div>
-  <div data-page-node-id="Z53Y3OH58iuwiXOac26WR4" id="sortBtns">
-    <button data-page-node-id="f2YRCCe7WrzZ5KEy5roUxJ" id="btnReset" title="再分一次"><!--pnid:EKoWEnhCnMLtIEjfLFMv7Y-->再分一次</button>
-    <button data-page-node-id="GD9lp5UyEFfYc6n5a4wC8d" id="btnConfirm" title="确认"><!--pnid:5RtXcUcCv5wn7bB2zwXPGV-->确认</button>
+  <div id="sortBtns">
+    <button id="btnReset" title="再分一次">再分一次</button>
+    <button id="btnConfirm" title="确认">确认</button>
   </div>
 </div>
 
-<script data-page-node-id="zdem35evIKuWcAFZZFKBMu" data-pnid-children="meImiazWzIzy4HRBxbI5Zv">
+<script>
 // 12 颗纽扣，顺序和排列与课本图一致（2 行 6 列）：颜色 6/6、形状 4/8、扣眼 7/5，三种分法都成立
 const BUTTONS=[
   {color:'yellow',shape:'circle', holes:2},{color:'yellow',shape:'square',holes:2},{color:'yellow',shape:'square',holes:2},
@@ -114,6 +127,8 @@ let placed=new Array(N).fill(null);   // placed[i]=0/1：第 i 颗放进了哪�
 let selBtn=null,selEl=null;
 const stage=document.getElementById('stage'),stageWrap=document.getElementById('stageWrap'),
       sortBtns=document.getElementById('sortBtns'),bar=document.getElementById('bar');
+let L=null;         // 当前布局参数，供盒内纽扣重排使用
+let touchDrag=null; // 手机触摸拖动状态
 
 function buttonSVG(b){
   const fill=b.color==='yellow'?'#F7E274':'#33AED9',dark='#37474F';
@@ -140,12 +155,8 @@ function build(){
       e.dataTransfer.setData('text/plain',el.dataset.i);
       e.dataTransfer.effectAllowed='move';
     });
-    el.addEventListener('click',()=>{
-      if(el.classList.contains('used'))return;
-      clearSel();
-      el.classList.add('sel');
-      selBtn=+el.dataset.i;selEl=el;
-    });
+    el.addEventListener('click',()=>selectButton(+el.dataset.i));
+    attachTouchDrag(el,+el.dataset.i,'grid');
   });
   document.querySelectorAll('.dropZone').forEach(zone=>{
     zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('over');});
@@ -166,6 +177,13 @@ function clearSel(){
   if(selEl)selEl.classList.remove('sel');
   selBtn=null;selEl=null;
 }
+function selectButton(i){
+  const el=document.getElementById('btn-'+i);
+  if(!el||el.classList.contains('used'))return;
+  clearSel();
+  el.classList.add('sel');
+  selBtn=i;selEl=el;
+}
 
 // 把第 i 颗纽扣放进某个盒子（也支持在两个盒子之间挪动）
 function placeButton(i,box){
@@ -182,6 +200,7 @@ function placeButton(i,box){
     e.dataTransfer.effectAllowed='move';
   });
   copy.addEventListener('click',e=>{e.stopPropagation();removeButton(i);});
+  attachTouchDrag(copy,i,'placed');
   document.querySelector('.dropZone[data-box="'+box+'"] .zoneBody').appendChild(copy);
   reflow(box);
   clearResult();
@@ -200,18 +219,76 @@ function removeButton(i){
 }
 
 function reflow(box){
+  if(!L)return;
   const body=document.querySelector('.dropZone[data-box="'+box+'"] .zoneBody');
   [...body.querySelectorAll('.placedBtn')].forEach((c,i)=>{
-    c.style.width=c.style.height='74px';
-    c.style.left=(10+(i%6)*84)+'px';
-    c.style.top=(12+Math.floor(i/6)*80)+'px';
+    c.style.width=c.style.height=L.size+'px';
+    c.style.left=(L.left+(i%L.cols)*(L.size+L.gapX))+'px';
+    c.style.top=(L.top+Math.floor(i/L.cols)*(L.size+L.gapY))+'px';
   });
 }
+function reflowAll(){reflow(0);reflow(1);}
+
+// 手机触摸拖动：自己接管拖影和落点，阻止浏览器把它当成下拉刷新/页面滚动
+function attachTouchDrag(el,i,from){
+  el.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1)return;
+    const t=e.touches[0];
+    touchDrag={i,from,el,startX:t.clientX,startY:t.clientY,moved:false,clone:null};
+  },{passive:true});
+}
+function zoneAt(x,y){
+  let hit=null;
+  document.querySelectorAll('.dropZone').forEach(z=>{
+    const r=z.getBoundingClientRect();
+    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)hit=z;
+  });
+  return hit;
+}
+function clearHover(){document.querySelectorAll('.dropZone').forEach(z=>z.classList.remove('over'));}
+function onTouchMove(e){
+  if(!touchDrag||e.touches.length!==1)return;
+  const t=e.touches[0];
+  const dx=t.clientX-touchDrag.startX,dy=t.clientY-touchDrag.startY;
+  if(!touchDrag.moved){
+    if(Math.hypot(dx,dy)<7)return;
+    touchDrag.moved=true;
+    const r=touchDrag.el.getBoundingClientRect();
+    const c=document.createElement('div');
+    c.className='dragClone';
+    c.style.width=r.width+'px'; c.style.height=r.height+'px';
+    c.innerHTML=touchDrag.el.innerHTML;
+    document.body.appendChild(c);
+    touchDrag.clone=c;
+  }
+  e.preventDefault();
+  const s=touchDrag.clone.offsetWidth;
+  touchDrag.clone.style.left=(t.clientX-s/2)+'px';
+  touchDrag.clone.style.top=(t.clientY-s/2)+'px';
+  clearHover();
+  const z=zoneAt(t.clientX,t.clientY);
+  if(z)z.classList.add('over');
+}
+function onTouchEnd(e){
+  if(!touchDrag)return;
+  if(!touchDrag.moved){touchDrag=null;return;} // 轻点交给 click 处理
+  e.preventDefault();
+  const t=e.changedTouches[0];
+  const z=zoneAt(t.clientX,t.clientY);
+  if(z)placeButton(touchDrag.i,+z.dataset.box);
+  else if(touchDrag.from==='placed')removeButton(touchDrag.i);
+  if(touchDrag.clone)touchDrag.clone.remove();
+  clearHover();
+  touchDrag=null;
+}
+document.addEventListener('touchmove',onTouchMove,{passive:false});
+document.addEventListener('touchend',onTouchEnd,{passive:false});
+document.addEventListener('touchcancel',onTouchEnd,{passive:false});
 
 // 挪动或取回纽扣后，上一次的确认结果作废
 function clearResult(){
   bar.classList.remove('show');
-  document.querySelectorAll('.zoneHead').forEach(h=>{h.textContent='';h.style.background='';});
+  document.querySelectorAll('.zoneHead').forEach(h=>{h.textContent='';});
 }
 
 // 找出一组纽扣分成两堆所符合的规律；返回 {x:规律} 或 {err:提示}
@@ -236,8 +313,6 @@ function judge(){
   const heads=document.querySelectorAll('.zoneHead');
   heads[0].textContent=x.labels[x.vals.indexOf(v0)]+'  '+a.length+'个';
   heads[1].textContent=x.labels[x.vals.indexOf(v1)]+'  '+b.length+'个';
-  heads[0].style.background=x.bg[v0];
-  heads[1].style.background=x.bg[v1];
   bar.textContent='按「'+x.name+'」分';bar.classList.add('show');
 }
 
@@ -249,20 +324,88 @@ function reset(){
   clearResult();
 }
 
-function fit(){
-  const appW=(document.querySelector('.app').clientWidth-24)/1200;   // 扣掉 .app 左右各 12px 的内边距，舞台才不会超宽
-  const ss=Math.min(1,appW,Math.max(420,window.innerHeight-150)/580);
-  stageWrap.style.width=sortBtns.style.width=(1200*ss)+'px';
-  stageWrap.style.height=(580*ss)+'px';
-  stage.style.transform='scale('+ss+')';
+function setBtnPositions(p){
+  document.querySelectorAll('.btnCell').forEach((el,i)=>{
+    el.style.width=p.size+'px'; el.style.height=p.size+'px';
+    el.style.left=(p.left+(i%p.cols)*(p.size+p.gapX))+'px';
+    el.style.top=(p.top+Math.floor(i/p.cols)*(p.size+p.gapY))+'px';
+  });
+}
+function setZones(c){
+  document.getElementById('round').style.top=c.roundTop+'px';
+  bar.style.left=c.bar.left+'px'; bar.style.width=c.bar.width+'px';
+  bar.style.top=c.bar.top+'px'; bar.style.height=c.bar.height+'px';
+  bar.style.fontSize=c.bar.font+'px';
+  document.querySelectorAll('.dropZone').forEach((z,idx)=>{
+    z.style.left=c.zones[idx].left+'px'; z.style.top=c.zones[idx].top+'px';
+    z.style.width=c.zoneW+'px'; z.style.height=c.zoneH+'px';
+    const head=z.querySelector('.zoneHead');
+    head.style.height=c.headH+'px'; head.style.fontSize=c.headFont+'px';
+    const body=z.querySelector('.zoneBody');
+    body.style.top=(c.headH+c.bodyGap)+'px'; body.style.bottom='6px';
+  });
+}
+function applyLayout(){
+  const appW=document.querySelector('.app').clientWidth-24;
+  const compact=window.innerWidth<760||window.innerHeight<500;
+  if(!compact){
+    const s=Math.min(1,appW/1200);
+    stage.style.width='1200px'; stage.style.height='580px';
+    stage.style.transform='scale('+s+')';
+    stageWrap.style.width=sortBtns.style.width=(1200*s)+'px';
+    stageWrap.style.height=(580*s)+'px';
+    setBtnPositions({size:96,left:102,top:20,cols:6,gapX:84,gapY:8});
+    setZones({roundTop:250,bar:{left:40,width:1120,top:0,height:38,font:23},
+      zoneW:540,zoneH:260,headH:50,headFont:22,bodyGap:6,
+      zones:[{left:40,top:50},{left:620,top:50}]});
+    L={size:74,left:10,top:12,cols:6,gapX:10,gapY:6};
+  }else if(window.innerWidth>=window.innerHeight){
+    // 横屏：6 列 2 行，两个盒子左右排列
+    const stageW=appW;
+    const btnSize=52,gap=8,cols=6,rows=2;
+    const gridW=cols*btnSize+(cols-1)*gap;
+    const gridLeft=Math.max(8,(stageW-gridW)/2);
+    const gridTop=6,gridH=rows*btnSize+(rows-1)*gap;
+    const barTop=gridTop+gridH+6,barH=26;
+    const zoneGap=12,zoneW=(stageW-36)/2,zoneH=100;
+    const zoneTop=barTop+barH+8;
+    const stageH=zoneTop+zoneH+10;
+    stage.style.width=stageW+'px'; stage.style.height=stageH+'px'; stage.style.transform='none';
+    stageWrap.style.width=sortBtns.style.width=stageW+'px'; stageWrap.style.height=stageH+'px';
+    setBtnPositions({size:btnSize,left:gridLeft,top:gridTop,cols,gapX:gap,gapY:gap});
+    setZones({roundTop:0,bar:{left:12,width:stageW-24,top:barTop,height:barH,font:15},
+      zoneW,zoneH,headH:26,headFont:14,bodyGap:2,
+      zones:[{left:12,top:zoneTop},{left:24+zoneW,top:zoneTop}]});
+    L={size:32,left:8,top:4,cols:6,gapX:4,gapY:4};
+  }else{
+    // 竖屏：4 列 3 行，两个盒子上下排列
+    const stageW=appW;
+    const btnSize=Math.max(60,Math.min(76,Math.floor(stageW/5.2)));
+    const gap=8,cols=4,rows=3;
+    const gridW=cols*btnSize+(cols-1)*gap;
+    const gridLeft=Math.max(8,(stageW-gridW)/2);
+    const gridTop=10,gridH=rows*btnSize+(rows-1)*gap;
+    const barTop=gridTop+gridH+10,barH=34;
+    const zoneGap=12,zoneW=stageW-24,zoneH=156;
+    const zoneTop=barTop+barH+10;
+    const stageH=zoneTop+zoneH*2+zoneGap+10;
+    stage.style.width=stageW+'px'; stage.style.height=stageH+'px'; stage.style.transform='none';
+    stageWrap.style.width=sortBtns.style.width=stageW+'px'; stageWrap.style.height=stageH+'px';
+    setBtnPositions({size:btnSize,left:gridLeft,top:gridTop,cols,gapX:gap,gapY:gap});
+    setZones({roundTop:0,bar:{left:12,width:stageW-24,top:barTop,height:barH,font:16},
+      zoneW,zoneH,headH:34,headFont:15,bodyGap:4,
+      zones:[{left:12,top:zoneTop},{left:12,top:zoneTop+zoneH+zoneGap}]});
+    L={size:48,left:10,top:6,cols:6,gapX:6,gapY:6};
+  }
+  reflowAll();
 }
 
 document.getElementById('btnConfirm').addEventListener('click',judge);
 document.getElementById('btnReset').addEventListener('click',reset);
-window.addEventListener('resize',fit);
+window.addEventListener('resize',applyLayout);
 
 build();
-fit();
+applyLayout();
 </script>
 </body>
 </html>

@@ -69,6 +69,11 @@
             z-index: 3;
             max-width: 300px;
         }
+        @media (max-width: 640px) {
+            #controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+            #controls button { margin-left: 0; }
+            #instructions { max-width: calc(100vw - 180px); top: 20px; left: 16px; }
+        }
     </style>
 </head>
 <body>
@@ -95,27 +100,27 @@
         const ctx = canvas.getContext('2d');
         const clearBtn = document.getElementById('clearBtn');
         
-        // 设置Canvas大小为窗口大小
-        function resizeCanvas() {
+        // 窗户和轨道的属性（随视口动态计算）
+        const trackHeight = 10;
+        let windowWidth, windowHeight, windowY, trackY, trackLength, trackX;
+        let windowX;
+
+        // 按屏幕尺寸计算窗户大小与轨道位置：窄屏自动缩小窗户，保证可拖动
+        function updateLayout() {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
+            // 窗户宽度不超过屏幕的 42%，并限制在 110~200 之间
+            windowWidth = Math.max(110, Math.min(200, Math.round(canvas.width * 0.42)));
+            windowHeight = Math.round(windowWidth * 1.5);
+            trackLength = canvas.width * 0.8;
+            trackX = (canvas.width - trackLength) / 2;
+            windowY = Math.max(70, Math.round(canvas.height / 2 - windowHeight / 2 + 30));
+            trackY = windowY + windowHeight;
+            windowX = canvas.width / 2 - windowWidth / 2;
         }
-        
-        // 初始调整Canvas大小
-        resizeCanvas();
-        
-        // 窗口大小变化时调整Canvas大小
-        window.addEventListener('resize', resizeCanvas);
-        
-        // 窗户和轨道的属性
-        const trackHeight = 10;
-        const windowWidth = 200;  // 窗户宽度
-        const windowHeight = 300; // 窗户高度
-        let windowX = canvas.width / 2 - windowWidth / 2;
-        const windowY = canvas.height / 2 - windowHeight / 2 + 50; // 向下移动窗户
-        const trackY = windowY + windowHeight;
-        const trackLength = canvas.width * 0.7; // 轨道长度
-        const trackX = canvas.width / 2 - trackLength / 2;
+
+        // 初始布局
+        updateLayout();
         
         // 拖拽相关变量
         let isDragging = false;
@@ -283,7 +288,7 @@
             draw();
         });
 
-        // 触摸事件支持
+        // 触摸事件支持（passive:false 确保可 preventDefault，避免页面滚动干扰拖动）
         canvas.addEventListener('touchstart', (e) => {
             e.preventDefault();
             const rect = canvas.getBoundingClientRect();
@@ -299,7 +304,7 @@
                 trailPositions.push(windowX);
                 draw();
             }
-        });
+        }, { passive: false });
         
         canvas.addEventListener('touchmove', (e) => {
             if (!isDragging) return;
@@ -316,7 +321,7 @@
             // 更新窗户位置，但不添加轨迹
             windowX = newX;
             draw();
-        });
+        }, { passive: false });
         
         // 鼠标释放事件
         canvas.addEventListener('mouseup', () => {
@@ -345,12 +350,14 @@
             }
         });
         
-        // 窗口大小变化时重新调整
+        // 窗口大小/横竖屏变化时：重算布局、同步画布、清轨迹后重绘
         window.addEventListener('resize', () => {
-            resizeCanvas();
+            isAutoMoving = false;
+            moveCount = 0;
+            trailPositions = [];
+            updateLayout();
             offscreenCanvas.width = canvas.width;
             offscreenCanvas.height = canvas.height;
-            windowX = canvas.width / 2 - windowWidth / 2;
             draw();
         });
         

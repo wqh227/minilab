@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>池塘数鸭子</title>
     <style>
-        body {
+        html, body {
             margin: 0;
             overflow: hidden;
             font-family: 'Microsoft YaHei', sans-serif;
@@ -14,23 +14,15 @@
             position: relative;
             width: 100vw;
             height: 100vh;
-            background: linear-gradient(to bottom, #87CEEB 0%, #87CEEB 60%, #1E90FF 100%);
-        }
-        #land {
-            position: absolute;
-            bottom: 0;
-            width: 100%;
-            height: 30%;
-            background-color: #8B4513;
-            border-top-left-radius: 50% 20%;
-            border-top-right-radius: 50% 20%;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #7ec8e8 0%, #a8daf0 55%, #d6ecf6 100%);
         }
         #water {
             position: absolute;
             bottom: 0;
             width: 100%;
             height: 60%;
-            background-color: #1E90FF;
+            background: linear-gradient(to bottom, #1a6fc4 0%, #0d4a91 100%);
             border-top-left-radius: 10% 5%;
             border-top-right-radius: 10% 5%;
             z-index: 1;
@@ -40,7 +32,7 @@
             bottom: 0;
             width: 100%;
             height: 30%;
-            background-color: #8B4513;
+            background: linear-gradient(to bottom, #9c6b42 0%, #6f4522 100%);
             border-top-left-radius: 50% 20%;
             border-top-right-radius: 50% 20%;
             z-index: 2;
@@ -84,13 +76,54 @@
             z-index: 3;
             max-width: 300px;
         }
-        #toggleBtn, #countBtn {
+        #toggleBtn, #countBtn, #refreshBtn {
             transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
         }
-        #toggleBtn:hover, #countBtn:hover {
+        #toggleBtn:hover, #countBtn:hover, #refreshBtn:hover {
             transform: translateY(-2px);
             filter: brightness(1.06);
             box-shadow: 0 10px 22px rgba(0, 0, 0, .22);
+        }
+        .stat-panel {
+            position: fixed; right: 25px; top: 96px; width: 280px; z-index: 10;
+            background: #fff; border-radius: 18px; padding: 18px;
+            box-shadow: 0 12px 34px rgba(0, 0, 0, .22);
+            display: none; font-family: 'Microsoft YaHei', sans-serif;
+            animation: statPop .22s ease;
+        }
+        @keyframes statPop {
+            from { opacity: 0; transform: translateY(-8px) scale(.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .stat-head {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 14px;
+        }
+        .stat-head h4 { margin: 0; font-size: 16px; color: #1e293b; }
+        .stat-close {
+            border: none; background: #f1f5f9; color: #64748b; cursor: pointer;
+            width: 26px; height: 26px; border-radius: 50%; font-size: 16px; line-height: 1;
+        }
+        .stat-close:hover { background: #e2e8f0; color: #334155; }
+        .stat-block { margin-bottom: 14px; }
+        .stat-block:last-child { margin-bottom: 0; }
+        .stat-block-title {
+            font-size: 12px; font-weight: 700; color: #0d9488; margin-bottom: 6px;
+            padding-left: 2px;
+        }
+        .stat-total {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+        }
+        .stat-cell {
+            background: #f8fafc; border-radius: 12px; padding: 10px 4px; text-align: center;
+        }
+        .stat-cell b { display: block; font-size: 21px; color: #0d9488; line-height: 1.2; }
+        .stat-cell span { font-size: 11px; color: #64748b; }
+        @media (max-width: 640px) {
+            #controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+            #controls button { margin-left: 0; }
+            #instructions { max-width: calc(100vw - 180px); top: 20px; left: 16px; }
+            .stat-panel { top: 196px; right: 16px; width: 260px; }
         }
     </style>
         <!--.duck.land {
@@ -109,7 +142,7 @@
         <div id="instructions">
             <h3>池塘数鸭子</h3>
             <p>岸上有白色鸭子，水中有黄色鸭子。均有大小两种，数量随机，数一数有多少个。</p>
-            <p>点击"开始/停止移动"按钮鸭子开始或停止移动，点击"统计鸭子数量"查看结果。</p>
+            <p>点击"开始/停止移动"按钮鸭子开始或停止移动，点击"统计数量"查看结果。</p>
         </div>
         <div id="controls"></div>
     </div>
@@ -140,11 +173,30 @@
             container.style.height = window.innerHeight + 'px';
         }
         
+        // 尺寸变化后把鸭子位置约束回各自区域内，避免横竖屏切换后跑出可视范围
+        function clampDucks() {
+            const clamp = (duck, parent) => {
+                const w = parseFloat(duck.style.width) || 40;
+                const h = parseFloat(duck.style.height) || 40;
+                const maxL = Math.max(0, parent.clientWidth - w);
+                const maxT = Math.max(0, parent.clientHeight - h);
+                let left = Math.min(Math.max(parseFloat(duck.style.left) || 0, 0), maxL);
+                let top = Math.min(Math.max(parseFloat(duck.style.top) || 0, 0), maxT);
+                duck.style.left = left + 'px';
+                duck.style.top = top + 'px';
+            };
+            landDucks.forEach(d => clamp(d, land));
+            waterDucks.forEach(d => clamp(d, water));
+        }
+
         // 初始调整容器大小
         resizeContainer();
-        
-        // 窗口大小变化时调整容器大小
-        window.addEventListener('resize', resizeContainer);
+
+        // 窗口大小/横竖屏变化：调整容器并把鸭子拉回边界内
+        window.addEventListener('resize', () => {
+            resizeContainer();
+            clampDucks();
+        });
     
         // 创建鸭子
         function createDuck(type, size, parent) {
@@ -186,21 +238,31 @@
             return duck;
         }
     
-        // 创建岸上的鸭子（随机数量3-7只）
-        const landDucks = [];
-        const landDuckCount = Math.floor(Math.random() * 5) + 4;
-        for (let i = 0; i < landDuckCount; i++) {
-            const size = Math.random() > 0.5 ? 'large' : 'small';
-            landDucks.push(createDuck('land', size, land));
+        // 鸭群数组（可重新生成）
+        let landDucks = [];
+        let waterDucks = [];
+
+        // 生成一批新鸭子：清空旧的，再随机生成岸上与水中的数量和大小
+        function generateDucks() {
+            landDucks.forEach(d => d.remove());
+            waterDucks.forEach(d => d.remove());
+            landDucks = [];
+            waterDucks = [];
+
+            const landDuckCount = Math.floor(Math.random() * 5) + 4;
+            for (let i = 0; i < landDuckCount; i++) {
+                const size = Math.random() > 0.5 ? 'large' : 'small';
+                landDucks.push(createDuck('land', size, land));
+            }
+
+            const waterDuckCount = Math.floor(Math.random() * 6) + 4;
+            for (let i = 0; i < waterDuckCount; i++) {
+                const size = Math.random() > 0.5 ? 'large' : 'small';
+                waterDucks.push(createDuck('water', size, water));
+            }
         }
-    
-        // 创建水中的鸭子（随机数量5-10只）
-        const waterDucks = [];
-        const waterDuckCount = Math.floor(Math.random() * 6) + 4;
-        for (let i = 0; i < waterDuckCount; i++) {
-            const size = Math.random() > 0.5 ? 'large' : 'small';
-            waterDucks.push(createDuck('water', size, water));
-        }
+
+        generateDucks();
     
         // 移动水中的鸭子
         let animationId;
@@ -226,19 +288,21 @@
                 const landRect = land.getBoundingClientRect();
                 const landTop = landRect.top - waterRect.top;
                 
-                if (left <= 0 || left >= waterRect.width - duckWidth) {
-                    speedX = -speedX;
+                const maxLeft = Math.max(0, waterRect.width - duckWidth);
+                if (left <= 0) {
+                    left = 0;
+                    speedX = Math.abs(speedX);
                     duck.dataset.speedX = speedX;
-                    // 改变鸭子朝向
-                    if (speedX > 0) {
-                        duck.style.transform = '';
-                    } else {
-                        duck.style.transform = 'scaleX(-1)';
-                    }
+                    duck.style.transform = '';
+                } else if (left >= maxLeft) {
+                    left = maxLeft;
+                    speedX = -Math.abs(speedX);
+                    duck.dataset.speedX = speedX;
+                    duck.style.transform = 'scaleX(-1)';
                 }
                 
                 // 限制鸭子在水中的垂直活动范围，并在触碰岸边时改变方向
-                const maxTop = landTop - duckHeight - 10; // 距离岸边保持10px的安全距离
+                const maxTop = Math.max(20, landTop - duckHeight - 10); // 距离岸边保持10px的安全距离
                 if (top <= 20) { // 上边界增加20px的安全距离
                     top = 20;
                     speedY = Math.abs(speedY); // 确保向下移动
@@ -276,16 +340,18 @@
                 left += speedX;
                 top += speedY;
                 
-                // 检查边界碰撞
-                if (left <= 0 || left >= landRect.width - duckWidth) {
-                    speedX = -speedX;
+                // 检查边界碰撞：把位置拉回边界内，避免 negative left 撑宽页面
+                const maxLeft = Math.max(0, landRect.width - duckWidth);
+                if (left <= 0) {
+                    left = 0;
+                    speedX = Math.abs(speedX);
                     duck.dataset.speedX = speedX;
-                    // 改变鸭子朝向
-                    if (speedX > 0) {
-                        duck.style.transform = 'scaleX(-1)';
-                    } else {
-                        duck.style.transform = '';
-                    }
+                    duck.style.transform = 'scaleX(-1)';
+                } else if (left >= maxLeft) {
+                    left = maxLeft;
+                    speedX = -Math.abs(speedX);
+                    duck.dataset.speedX = speedX;
+                    duck.style.transform = '';
                 }
                 
                 // 限制鸭子在陆地上的垂直活动范围
@@ -330,9 +396,25 @@
         // 获取controls容器
         const controlsContainer = document.getElementById('controls');
         
+        // 添加刷新按钮：重新生成一批不同数量的鸭子
+        const refreshBtn = document.createElement('button');
+        refreshBtn.textContent = '换一批';
+        refreshBtn.id = 'refreshBtn';
+        refreshBtn.style.padding = '11px 22px';
+        refreshBtn.style.marginLeft = '10px';
+        refreshBtn.style.background = 'linear-gradient(135deg, #a78bfa, #7c3aed)';
+        refreshBtn.style.color = 'white';
+        refreshBtn.style.border = 'none';
+        refreshBtn.style.borderRadius = '12px';
+        refreshBtn.style.cursor = 'pointer';
+        refreshBtn.style.fontSize = '16px';
+        refreshBtn.style.fontWeight = '600';
+        refreshBtn.style.boxShadow = '0 6px 16px rgba(124, 58, 237, .35)';
+        controlsContainer.appendChild(refreshBtn);
+
         // 添加统计按钮
         const countBtn = document.createElement('button');
-        countBtn.textContent = '统计鸭子数量';
+        countBtn.textContent = '统计数量';
         countBtn.id = 'countBtn'; // 添加ID
         countBtn.style.padding = '11px 22px';
         countBtn.style.marginLeft = '10px';
@@ -348,15 +430,9 @@
         
         // 添加结果显示区域
         const resultDiv = document.createElement('div');
-        resultDiv.style.position = 'fixed';
-        resultDiv.style.right = '25px'; // 改为右侧
-        resultDiv.style.top = '50px';
-        resultDiv.style.padding = '14px 18px';
-        resultDiv.style.backgroundColor = 'white';
-        resultDiv.style.borderRadius = '16px';
-        resultDiv.style.boxShadow = '0 8px 22px rgba(0,0,0,0.2)';
-        resultDiv.style.display = 'none';
-        document.getElementById('instructions').appendChild(resultDiv);
+        resultDiv.className = 'stat-panel';
+        resultDiv.id = 'resultDiv';
+        document.body.appendChild(resultDiv);
         
         // 统计按钮点击事件
         let isShowing = false;
@@ -368,19 +444,59 @@
                 const landSmall = landDucks.filter(d => d.classList.contains('small')).length;
                 const waterLarge = waterDucks.filter(d => d.classList.contains('large')).length;
                 const waterSmall = waterDucks.filter(d => d.classList.contains('small')).length;
-                
+                const total = landDucks.length + waterDucks.length;
+                const totalLarge = landLarge + waterLarge;
+                const totalSmall = landSmall + waterSmall;
+
                 resultDiv.innerHTML = `
-                    <p>水中鸭子: ${waterDucks.length}只</p>
-                    <p>- 大鸭子: ${waterLarge}只</p>
-                    <p>- 小鸭子: ${waterSmall}只</p>
-                    <p>岸上鸭子: ${landDucks.length}只</p>
-                    <p>- 大鸭子: ${landLarge}只</p>
-                    <p>- 小鸭子: ${landSmall}只</p>
+                    <div class="stat-head">
+                        <h4>🦆 鸭子数量统计</h4>
+                        <button class="stat-close" type="button" aria-label="关闭">&times;</button>
+                    </div>
+                    <div class="stat-block">
+                        <div class="stat-block-title">鸭子总数</div>
+                        <div class="stat-total">
+                            <div class="stat-cell"><b>${total}</b><span>总数</span></div>
+                            <div class="stat-cell"><b>${totalLarge}</b><span>大鸭子</span></div>
+                            <div class="stat-cell"><b>${totalSmall}</b><span>小鸭子</span></div>
+                        </div>
+                    </div>
+                    <div class="stat-block">
+                        <div class="stat-block-title">水中鸭子</div>
+                        <div class="stat-total">
+                            <div class="stat-cell"><b>${waterDucks.length}</b><span>总数</span></div>
+                            <div class="stat-cell"><b>${waterLarge}</b><span>大鸭子</span></div>
+                            <div class="stat-cell"><b>${waterSmall}</b><span>小鸭子</span></div>
+                        </div>
+                    </div>
+                    <div class="stat-block">
+                        <div class="stat-block-title">岸上鸭子</div>
+                        <div class="stat-total">
+                            <div class="stat-cell"><b>${landDucks.length}</b><span>总数</span></div>
+                            <div class="stat-cell"><b>${landLarge}</b><span>大鸭子</span></div>
+                            <div class="stat-cell"><b>${landSmall}</b><span>小鸭子</span></div>
+                        </div>
+                    </div>
                 `;
                 resultDiv.style.display = 'block';
+                resultDiv.querySelector('.stat-close').addEventListener('click', () => {
+                    isShowing = false;
+                    resultDiv.style.display = 'none';
+                });
             } else {
                 resultDiv.style.display = 'none';
             }
+        });
+
+        // 刷新按钮点击事件：重新生成鸭子，无需刷新网页
+        refreshBtn.addEventListener('click', () => {
+            generateDucks();
+            // 换鸭子后隐藏上一次的统计结果
+            if (isShowing) {
+                isShowing = false;
+                resultDiv.style.display = 'none';
+            }
+            // 若处于停止状态，新鸭子保持静止；否则动画循环会继续驱动新鸭子
         });
     </script>
 </body>
