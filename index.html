@@ -3,34 +3,517 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MiniLab实验室</title>
-    <!-- script src="https://cdn.tailwindcss.com"></script -->
-    <script src="assets/css/tailwind.css"></script>
+    <meta name="description" content="MiniLab 数学互动实验室 —— 面向小学数学课堂的互动课件平台，涵盖数与运算、图形与空间、统计与概率。">
+    <meta name="theme-color" content="#0c1b2a">
+    <title>MiniLab · 数学互动实验室</title>
+    <style>
+        :root {
+            --ink: #16233c;
+            --muted: #6c7a90;
+            --line: #e3e9f2;
+            --paper: #f5f7fb;
+            --white: #ffffff;
+            --navy: #0c1b2a;
+            --teal: #0d9488;
+            --gold: #e0a340;
+            --shadow: 0 14px 40px rgba(22, 35, 60, 0.08);
+            --shadow-hover: 0 26px 60px rgba(22, 35, 60, 0.14);
+            --radius: 20px;
+        }
+
+        * { box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            margin: 0;
+            color: var(--ink);
+            background: var(--paper);
+            font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a { color: inherit; text-decoration: none; }
+
+        /* ============ 顶部主视觉 ============ */
+        .hero {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(125deg, #0a1626 0%, #102944 52%, #0c2036 100%);
+            color: #fff;
+            padding: 78px 24px 104px;
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+            background-size: 52px 52px;
+            mask-image: linear-gradient(to bottom, #000 40%, transparent);
+            pointer-events: none;
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+            pointer-events: none;
+        }
+        .blob-a { width: 420px; height: 420px; background: #0d9488; opacity: .26; top: -150px; right: 8%; }
+        .blob-b { width: 380px; height: 380px; background: #6366f1; opacity: .20; bottom: -190px; left: 12%; }
+        .blob-c { width: 260px; height: 260px; background: #e0a340; opacity: .16; top: 40px; left: 42%; }
+
+        .hero-inner {
+            position: relative;
+            z-index: 1;
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 14px;
+            border: 1px solid rgba(255,255,255,.18);
+            border-radius: 999px;
+            background: rgba(255,255,255,.07);
+            backdrop-filter: blur(8px);
+            font-size: 12px;
+            letter-spacing: 2px;
+            font-weight: 600;
+            color: #cfe3e6;
+        }
+        .eyebrow .dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: #34d399; box-shadow: 0 0 0 4px rgba(52,211,153,.16);
+        }
+
+        .hero h1 {
+            margin: 26px 0 14px;
+            font-size: clamp(34px, 5.4vw, 60px);
+            line-height: 1.16;
+            letter-spacing: -1px;
+            font-weight: 800;
+        }
+        .hero h1 span {
+            background: linear-gradient(110deg, #ffffff 10%, #a7f3d0 48%, #fcd9a0 92%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .hero p.lead {
+            max-width: 620px;
+            margin: 0;
+            color: #b6c9d8;
+            font-size: clamp(14px, 1.6vw, 17px);
+            line-height: 1.85;
+        }
+
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 9px;
+            padding: 12px 22px; border-radius: 12px;
+            font-size: 14px; font-weight: 700;
+            transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+        }
+        .btn-primary {
+            background: linear-gradient(120deg, #0d9488, #14b8a6);
+            color: #fff;
+            box-shadow: 0 10px 26px rgba(13,148,136,.35);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(13,148,136,.45); }
+        .btn-ghost { border: 1px solid rgba(255,255,255,.22); color: #e7f0f6; background: rgba(255,255,255,.05); }
+        .btn-ghost:hover { background: rgba(255,255,255,.13); transform: translateY(-2px); }
+
+        .stats { display: flex; flex-wrap: wrap; gap: 34px; margin-top: 52px; }
+        .stat strong {
+            display: block; font-size: 26px; font-weight: 800; letter-spacing: .5px;
+            color: #fff;
+        }
+        .stat span { display: block; margin-top: 4px; font-size: 12px; color: #8fa7b9; letter-spacing: 1px; }
+
+        /* ============ 内容区 ============ */
+        .main { max-width: 1180px; margin: -52px auto 0; padding: 0 24px 70px; position: relative; z-index: 2; }
+
+        .toolbar {
+            background: rgba(255,255,255,.94);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px 22px;
+        }
+        .toolbar-top {
+            display: flex; flex-wrap: wrap; align-items: flex-end;
+            justify-content: space-between; gap: 18px;
+            margin-bottom: 18px;
+        }
+        .toolbar h2 { margin: 6px 0 4px; font-size: 25px; letter-spacing: -.4px; }
+        .toolbar .sub { margin: 0; color: var(--muted); font-size: 13px; }
+
+        .searchbox { position: relative; width: min(280px, 100%); }
+        .searchbox svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #8b9ab0; }
+        .searchbox input {
+            width: 100%; height: 42px; padding: 0 14px 0 39px;
+            border: 1px solid var(--line); border-radius: 11px;
+            background: #f8fafc; color: var(--ink); font: inherit; font-size: 13px;
+            outline: none; transition: border-color .2s, box-shadow .2s;
+        }
+        .searchbox input:focus {
+            border-color: var(--teal);
+            box-shadow: 0 0 0 4px rgba(13,148,136,.12);
+            background: #fff;
+        }
+        .searchbox kbd {
+            position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
+            border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px;
+            font: 11px/18px ui-monospace, monospace; color: #94a3b8; background: #fff;
+        }
+
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+        .filter {
+            border: 1px solid var(--line); background: #fff; color: #5d6b80;
+            padding: 8px 15px; border-radius: 999px; cursor: pointer;
+            font: inherit; font-size: 13px; font-weight: 600;
+            transition: all .2s ease;
+        }
+        .filter:hover { border-color: #9dc9c4; color: var(--teal); }
+        .filter.active {
+            background: var(--navy); border-color: var(--navy); color: #fff;
+            box-shadow: 0 6px 16px rgba(12,27,42,.2);
+        }
+        .filter .num { opacity: .6; margin-left: 5px; font-size: 11px; }
+        .result-count { margin-left: auto; align-self: center; font-size: 12px; color: var(--muted); }
+
+        .filter-divider { width: 1px; height: 20px; background: var(--line); margin: 0 4px; align-self: center; }
+
+        /* ============ 课件卡片 ============ */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 20px;
+            margin-top: 24px;
+        }
+
+        .card {
+            --accent: #0d9488;
+            --accent-soft: #e6f7f4;
+            position: relative;
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            min-height: 268px;
+            padding: 24px;
+            background: var(--white);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, border-color .28s ease;
+        }
+        .card::before {
+            content: ""; position: absolute; inset: 0 0 auto; height: 4px;
+            background: linear-gradient(90deg, var(--accent), transparent 85%);
+            opacity: .85;
+        }
+        .card::after {
+            content: ""; position: absolute; width: 160px; height: 160px;
+            right: -70px; top: -80px; border-radius: 50%;
+            background: var(--accent-soft); opacity: .55; pointer-events: none;
+            z-index: 0;
+            transition: transform .4s ease;
+        }
+        .card > * { position: relative; z-index: 1; }
+        .card:hover {
+            transform: translateY(-7px);
+            border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+            box-shadow: var(--shadow-hover);
+        }
+        .card:hover::after { transform: scale(1.5); }
+        .card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+        .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+        .icon-tile {
+            width: 50px; height: 50px; display: grid; place-items: center;
+            border-radius: 14px; color: #fff;
+            background: var(--accent);
+            background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 65%, #000 12%));
+            box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 28%, transparent);
+            transition: transform .3s ease;
+        }
+        .icon-tile svg { width: 25px; height: 25px; }
+        .card:hover .icon-tile { transform: rotate(-7deg) scale(1.06); }
+        .category {
+            font-size: 11px; font-weight: 700; letter-spacing: .5px;
+            color: var(--accent); background: var(--accent-soft);
+            padding: 5px 11px; border-radius: 999px;
+        }
+
+        .card h3 { margin: 0 0 8px; font-size: 19px; letter-spacing: -.2px; }
+        .card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.75; flex: 1; }
+
+        .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+        .tags span {
+            font-size: 11px; color: #64748b;
+            background: #f3f6fa; border: 1px solid #e9eef5;
+            border-radius: 6px; padding: 3px 8px;
+        }
+
+        .card-foot {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line);
+        }
+        .enter { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--accent); }
+        .enter svg { width: 15px; height: 15px; transition: transform .25s ease; }
+        .card:hover .enter svg { transform: translateX(5px); }
+        .index { font: 700 13px/1 ui-monospace, monospace; color: #ccd5e0; letter-spacing: 1px; }
+
+        .empty {
+            grid-column: 1 / -1; padding: 60px 20px; text-align: center;
+            color: var(--muted); background: #fff; border: 1px dashed var(--line);
+            border-radius: var(--radius); font-size: 14px;
+        }
+        .card[hidden] { display: none; }
+
+        /* ============ 页脚 ============ */
+        footer {
+            border-top: 1px solid var(--line);
+            background: #fff;
+            color: var(--muted);
+            text-align: center;
+            padding: 30px 20px 34px;
+            font-size: 13px;
+            line-height: 1.9;
+        }
+        footer a { color: var(--teal); font-weight: 600; }
+        footer a:hover { text-decoration: underline; }
+        footer small { color: #94a3b8; font-size: 12px; }
+
+        @media (max-width: 640px) {
+            .hero { padding: 54px 20px 90px; }
+            .stats { gap: 22px; }
+            .stat strong { font-size: 22px; }
+            .toolbar { padding: 18px; }
+            .result-count { width: 100%; margin-left: 0; }
+            .grid { grid-template-columns: 1fr; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; }
+        }
+    </style>
 </head>
-<body class="bg-gray-100 font-sans">
-    <h1 class="text-2xl font-extrabold text-center text-gray-900 mt-0 py-4 bg-gray-200">欢迎来到MiniLab实验室</h1>
+<body>
 
-    <div class="max-w-sm mx-auto mt-4 p-6 bg-white rounded-lg shadow-md text-center">
-        <p class="text-xl font-bold text-gray-800 mt-2 mb-2 text-center">请选择你要访问的功能</p>
-            <!-- 概率实验 -->
-            <a href="html/probability.html">
-                <button class="mt-4 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded w-full">概率实验统计</button>
-            </a>
-            <!-- 图形平移 -->
-            <a href="html/window.html">
-                <button class="mt-4 bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded w-full">窗户平行移动演示</button>
-            </a>
-            <!-- 数鸭子 -->
-            <a href="html/ducks.html">
-                <button class="mt-4 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded w-full">池塘数鸭子</button>
-            </a>
-    </div>
+    <header class="hero">
+        <div class="blob blob-a"></div>
+        <div class="blob blob-b"></div>
+        <div class="blob blob-c"></div>
+        <div class="hero-inner">
+            <span class="eyebrow"><span class="dot"></span>小学数学 · 互动教具平台</span>
+            <h1>MiniLab <span>数学互动实验室</span></h1>
+            <p class="lead">把抽象的数与形，变成看得见、拖得动、玩得懂的课堂实验。精选互动课件，即点即用，服务教师演示与学生自主探究。</p>
+            <div class="hero-actions">
+                <a class="btn btn-primary" href="#gallery">
+                    浏览全部课件
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+                <a class="btn btn-ghost" href="README.md" target="_blank" rel="noopener">项目说明</a>
+            </div>
+            <div class="stats">
+                <div class="stat"><strong>08</strong><span>互动课件</span></div>
+                <div class="stat"><strong>03</strong><span>学习领域</span></div>
+                <div class="stat"><strong>0</strong><span>安装与配置</span></div>
+            </div>
+        </div>
+    </header>
 
-    <footer class="bg-gray-200 text-center py-2 mt-4">
-        <p>
-        Copyright © 2025 <a href="/">wqh227</a> All Rights Reserved.<br>
-        <small>Content licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC 4.0</a>, non-commercial use only.</small>
-        </p>
+    <main class="main" id="gallery">
+        <section class="toolbar" aria-label="课件筛选">
+            <div class="toolbar-top">
+                <div>
+                    <h2>选择一节互动实验</h2>
+                    <p class="sub">按主题快速筛选，或直接搜索课件名称与关键词。</p>
+                </div>
+                <div class="searchbox">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input id="search" type="search" placeholder="搜索课件，如：天平、面积…" autocomplete="off" aria-label="搜索课件">
+                    <kbd>/</kbd>
+                </div>
+            </div>
+            <div class="filters" id="filters">
+                <button class="filter active" data-all type="button">全部课件<span class="num">8</span></button>
+                <span class="filter-divider"></span>
+                <button class="filter" data-grade="1" type="button">一年级<span class="num">4</span></button>
+                <button class="filter" data-grade="2" type="button">二年级<span class="num">1</span></button>
+                <button class="filter" data-grade="3" type="button">三年级<span class="num">2</span></button>
+                <button class="filter" data-grade="4" type="button">四年级<span class="num">2</span></button>
+                <button class="filter" data-grade="5" type="button">五年级<span class="num">1</span></button>
+                <span class="filter-divider"></span>
+                <button class="filter" data-cat="number" type="button">数与运算<span class="num">4</span></button>
+                <button class="filter" data-cat="shape" type="button">图形与空间<span class="num">3</span></button>
+                <button class="filter" data-cat="stats" type="button">统计与概率<span class="num">1</span></button>
+                <span class="result-count" id="resultCount">共 8 个课件</span>
+            </div>
+        </section>
+
+        <section class="grid" id="cards" aria-label="课件列表">
+
+            <a class="card" href="html/切西瓜-增强版.html" data-cat="number" data-grades="1" data-key="切西瓜 学加减 加减法 一年级 闯关 计算" style="--accent:#e2654f;--accent-soft:#fdf0ec">
+                <div class="card-top">
+                    <div class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2M11 19h2"/></svg></div>
+                    <span class="category">数与运算</span>
+                </div>
+                <h3>切西瓜学加减</h3>
+                <p>切分西瓜理解加减运算，闯关式练习把抽象计算变成直观操作。</p>
+                <div class="tags"><span>一年级</span><span>加减法</span><span>闯关练习</span></div>
+                <div class="card-foot"><span class="enter">进入课件<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="index">01</span></div>
+            </a>
+
+            <a class="card" href="html/加减天平.html" data-cat="number" data-grades="1" data-key="加减天平 砝码 平衡 等式 等量关系 方程" style="--accent:#3b82f6;--accent-soft:#eaf2ff">
+                <div class="card-top">
+                    <div class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 21h14M3 7h18"/><path d="M6 7 3 13h6L6 7ZM18 7l-3 6h6l-3-6Z"/></svg></div>
+                    <span class="category">数与运算</span>
+                </div>
+                <h3>加减天平</h3>
+                <p>拖动砝码让天平保持平衡，在游戏里建立等量关系与等式直觉。</p>
+                <div class="tags"><span>一年级</span><span>等量关系</span><span>动手操作</span></div>
+                <div class="card-foot"><span class="enter">进入课件<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="index">02</span></div>
+            </a>
+
+            <a class="card" href="html/池塘数鸭子.html" data-cat="number" data-grades="1" data-key="池塘数鸭子 数数 数感 奇数 偶数 规律 一年级" style="--accent:#0ea5e9;--accent-soft:#e8f6fd">
+                <div class="card-top">
+                    <div class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h11a4 4 0 0 0 0-8h-1a5 5 0 0 0-9-2 4 4 0 0 0-1 5v5Z"/><path d="M16.5 7.5h.01M3 21c2 0 2-1.5 4-1.5S9 21 11 21s2-1.5 4-1.5S17 21 19 21"/></svg></div>
+                    <span class="category">数与运算</span>
+                </div>
+                <h3>池塘数鸭子</h3>
+                <p>池塘情境中的趣味计数，认识奇偶与数列规律，轻松培养数感。</p>
+                <div class="tags"><span>一年级</span><span>数与规律</span><span>趣味动画</span></div>
+                <div class="card-foot"><span class="enter">进入课件<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="index">03</span></div>
+            </a>
+
+            <a class="card" href="html/图形拼画-附页4.html" data-cat="shape" data-grades="1" data-key="图形拼画 附页4 拼图 几何 拼组 旋转 创作" style="--accent:#8b5cf6;--accent-soft:#f2edff">
+                <div class="card-top">
+                    <div class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h3a2 2 0 0 1 2 2v1h3a2 2 0 0 1 2 2v3h-1a2 2 0 0 0 0 4h1v3a2 2 0 0 1-2 2h-3v-1a2 2 0 0 0-4 0v1H6a2 2 0 0 1-2-2v-3h1a2 2 0 0 0 0-4H4V7a2 2 0 0 1 2-2h4V4a1 1 0 0 1 0-1Z"/></svg></div>
+                    <span class="category">图形与空间</span>
+                </div>
+                <h3>图形拼画 · 附页4</h3>
+                <p>拖动、旋转几何拼片完成场景创作，在拼组中发现图形之间的关系。</p>
+                <div class="tags"><span>一年级</span><span>图形认知</span><span>旋转拼组</span></div>
+                <div class="card-foot"><span class="enter">进入课件<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="index">04</span></div>
+            </a>
+
+            <a class="card" href="html/纽扣分类.html" data-cat="number" data-grades="2" data-key="纽扣分类 分一分 分类 颜色 形状 扣眼 整理 二年级" style="--accent:#ec4899;--accent-soft:#fdeef6">
+                <div class="card-top">
+                    <div class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.1"/><circle cx="15" cy="9" r="1.1"/><circle cx="9" cy="15" r="1.1"/><circle cx="15" cy="15" r="1.1"/></svg></div>
+                    <span class="category">数与运算</span>
+                </div>
+                <h3>纽扣分类</h3>
+                <p>按颜色、形状、扣眼数量给纽扣分组，在操作中理解分类标准与整理方法。</p>
+                <div class="tags"><span>二年级</span><span>分类与整理</span><span>动手操作</span></div>
+                <div class="card-foot"><span class="enter">进入课件<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="index">05</span></div>
+            </a>
+
+            <a class="card" href="html/窗户平行移动演示.html" data-cat="shape" data-grades="3 4" data-key="窗户 平行移动 平移 图形 方向 距离 动画 三四年级" style="--accent:#d99a20;--accent-soft:#fdf5e3">
+                <div class="card-top">
+                    <div class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M6 11h3M7.5 9.5 6 11l1.5 1.5M15 11h3M16.5 9.5 18 11l-1.5 1.5"/></svg></div>
+                    <span class="category">图形与空间</span>
+                </div>
+                <h3>窗户平行移动演示</h3>
+                <p>用窗户遮罩演示平移过程，直观理解移动方向、距离与轨迹。</p>
+                <div class="tags"><span>三四年级</span><span>平移</span><span>动画演示</span></div>
+                <div class="card-foot"><span class="enter">进入课件<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="index">06</span></div>
+            </a>
+
+            <a class="card" href="html/操场面积互动课件.html" data-cat="shape" data-grades="5" data-key="操场 面积 互动课件 长方形 长 宽 分区 拖拽" style="--accent:#16a34a;--accent-soft:#e9f8ee">
+                <div class="card-top">
+                    <div class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 10h18M10 3v18M3 15h7"/></svg></div>
+                    <span class="category">图形与空间</span>
+                </div>
+                <h3>操场面积互动课件</h3>
+                <p>拖拽调整操场分区与尺寸，探索长方形面积和长、宽之间的关系。</p>
+                <div class="tags"><span>五年级</span><span>面积计算</span><span>长宽关系</span></div>
+                <div class="card-foot"><span class="enter">进入课件<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="index">07</span></div>
+            </a>
+
+            <a class="card" href="html/概率实验统计.html" data-cat="stats" data-grades="3 4" data-key="概率实验统计 骰子 硬币 随机 频率 分布 柱状图 三四年级" style="--accent:#e11d48;--accent-soft:#ffedf1">
+                <div class="card-top">
+                    <div class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg></div>
+                    <span class="category">统计与概率</span>
+                </div>
+                <h3>概率实验统计</h3>
+                <p>掷骰子与抛硬币模拟，实时生成频率图表，理解随机现象与分布。</p>
+                <div class="tags"><span>三四年级</span><span>统计图表</span><span>概率启蒙</span></div>
+                <div class="card-foot"><span class="enter">进入课件<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="index">08</span></div>
+            </a>
+
+        </section>
+        <div class="empty" id="empty" hidden>没有找到匹配的课件，换个关键词试试吧。</div>
+    </main>
+
+    <footer>
+        <p>Copyright © 2025-2026 <a href="https://github.com/wqh227/minilab" target="_blank" rel="noopener">wqh227</a> All Rights Reserved.</p>
+        <small>Content licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC 4.0</a> · 非商业用途 · 面向小学数学课堂</small>
     </footer>
+
+    <script>
+        (function () {
+            var cards = Array.prototype.slice.call(document.querySelectorAll('#cards .card'));
+            var allButtons = Array.prototype.slice.call(document.querySelectorAll('#filters .filter'));
+            var input = document.getElementById('search');
+            var count = document.getElementById('resultCount');
+            var empty = document.getElementById('empty');
+            var mode = 'all';
+            var value = 'all';
+
+            function apply() {
+                var query = input.value.trim().toLowerCase();
+                var shown = 0;
+                cards.forEach(function (card) {
+                    var matchFilter = true;
+                    if (mode === 'cat') matchFilter = card.dataset.cat === value;
+                    else if (mode === 'grade') matchFilter = (card.dataset.grades || '').split(/\s+/).indexOf(value) !== -1;
+                    var haystack = (card.textContent + ' ' + (card.dataset.key || '')).toLowerCase();
+                    var matchQuery = !query || haystack.indexOf(query) !== -1;
+                    var visible = matchFilter && matchQuery;
+                    card.hidden = !visible;
+                    if (visible) shown++;
+                });
+                count.textContent = '共 ' + shown + ' 个课件';
+                empty.hidden = shown !== 0;
+            }
+
+            allButtons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    allButtons.forEach(function (b) { b.classList.remove('active'); });
+                    button.classList.add('active');
+                    if (button.hasAttribute('data-all')) {
+                        mode = 'all';
+                        value = 'all';
+                    } else if (button.dataset.grade) {
+                        mode = 'grade';
+                        value = button.dataset.grade;
+                    } else if (button.dataset.cat) {
+                        mode = 'cat';
+                        value = button.dataset.cat;
+                    }
+                    apply();
+                });
+            });
+
+            input.addEventListener('input', apply);
+            document.addEventListener('keydown', function (event) {
+                if (event.key === '/' && document.activeElement !== input) {
+                    event.preventDefault();
+                    input.focus();
+                }
+                if (event.key === 'Escape' && document.activeElement === input) {
+                    input.value = '';
+                    apply();
+                    input.blur();
+                }
+            });
+        })();
+    </script>
 </body>
 </html>

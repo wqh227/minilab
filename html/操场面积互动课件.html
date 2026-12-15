@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>面积与长方形 · 操场分区互动课件</title>
+<style>
+:root{
+  --bg:#f3f6f2; --card:#ffffff; --ink:#26362e; --muted:#6c7d73;
+  --line:#e2eae2; --brand:#2f7d4f; --brand-soft:#e9f4ec;
+  --k:1;
+  --gk:1.4;
+  --tk:1;  /* 表格专用缩放：锁定标准尺寸，避免放大档位撑破固定宽度的卡片 */
+  --c-basket:#e8663c; --c-rope:#3b82c4; --c-hacky:#dd9a1f; --c-mao:#8a63c9;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 26px;background:linear-gradient(120deg,#eaf4ec,#f6faf4);border-bottom:1px solid var(--line);}
+.top h1{margin:0;font-size:calc(24px * var(--k));letter-spacing:.5px;}
+.top p{margin:6px 0 0;color:var(--muted);font-size:calc(14px * var(--k));}
+.formula{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px;box-shadow:0 2px 8px rgba(47,125,79,.06);}
+.formula .f-main{font-size:calc(17px * var(--k));font-weight:800;color:var(--brand);}
+.formula .f-sub{font-size:calc(12px * var(--k));color:var(--muted);}
+.wrap{max-width:1320px;margin:14px auto;padding:0 14px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.9fr);gap:12px;align-items:start;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 4px 16px rgba(38,54,46,.05);}
+.card + .card{margin-top:16px;}
+.card-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;}
+.card-hd h2{margin:0;font-size:calc(16px * var(--k));}
+.hint{font-size:calc(12px * var(--k));color:var(--muted);}
+.play-box{display:flex;align-items:center;justify-content:center;height:clamp(340px,62vh,680px);background:#fafcf9;border:1px dashed var(--line);border-radius:0;padding:10px;overflow:hidden;}
+.stage-wrap{position:relative;flex:0 0 auto;}
+.playground{position:relative;border-radius:0;background-color:#e7f3e4;border:2px solid #6fa86f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,.06);overflow:hidden;}
+.playground.no-grid{background-image:none !important;}
+.reg{position:absolute;border-radius:0;border:2px solid var(--rc);background:var(--rc-bg,var(--rc));overflow:hidden;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.08);user-select:none;touch-action:none;transition:box-shadow .15s;}
+.reg:active{cursor:grabbing;}
+.reg.selected{box-shadow:0 0 0 3px rgba(47,125,79,.35),0 5px 14px rgba(0,0,0,.14);z-index:5;}
+.reg.snap-hint{box-shadow:0 0 0 3px rgba(255,176,32,.75),0 5px 14px rgba(0,0,0,.14);}
+.reg-head{height:calc(28px * var(--gk));display:flex;align-items:center;gap:6px;padding:0 8px;background:transparent;color:#fff;font-size:calc(14px * var(--gk));font-weight:700;white-space:nowrap;overflow:hidden;}
+.badge{width:calc(18px * var(--gk));height:calc(18px * var(--gk));flex:0 0 calc(18px * var(--gk));border-radius:50%;background:rgba(255,255,255,.28);display:grid;place-items:center;font-size:calc(12px * var(--gk));color:#fff;cursor:pointer;}
+.badge:hover{background:rgba(255,255,255,.5);}
+.badge svg{width:72%;height:72%;display:block;}
+.reg.is-locked .badge{background:rgba(0,0,0,.24);}
+.reg.is-locked .reg-h{display:none;}
+.reg-dim{font-size:calc(12px * var(--gk));color:#fff;padding:5px 7px;line-height:1.35;font-weight:600;background:transparent;position:relative;z-index:2;}
+.reg-h{position:absolute;z-index:4;background:#fff;border:1px solid var(--rc);box-shadow:0 1px 4px rgba(0,0,0,.22);opacity:.95;border-radius:6px;touch-action:none;}
+.reg-h:hover{opacity:1;}
+.reg-h.right{right:0;top:50%;transform:translateY(-50%);width:11px;height:34px;cursor:ew-resize;}
+.reg-h.bottom{bottom:0;left:50%;transform:translateX(-50%);width:34px;height:11px;cursor:ns-resize;}
+.reg-h.corner{right:0;bottom:0;width:15px;height:15px;border-radius:8px 0 0 0;cursor:nwse-resize;}
+.pg-h{position:absolute;z-index:20;background:var(--brand);border:1px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.18);opacity:.9;border-radius:7px;touch-action:none;}
+.pg-h:hover{opacity:1;}
+.pg-h.right{right:-8px;top:50%;transform:translateY(-50%);width:15px;height:48px;cursor:ew-resize;}
+.pg-h.bottom{bottom:-8px;left:50%;transform:translateX(-50%);width:48px;height:15px;cursor:ns-resize;}
+.pg-h.corner{right:-10px;bottom:-10px;width:19px;height:19px;border-radius:50%;cursor:nwse-resize;}
+.pg-lock{position:absolute;z-index:21;left:-9px;bottom:-9px;width:24px;height:24px;padding:4px;border-radius:50%;background:#9aa59b;border:1px solid #fff;color:#fff;box-shadow:0 1px 5px rgba(0,0,0,.22);cursor:pointer;display:grid;place-items:center;transition:background .15s;}
+.pg-lock:hover{transform:scale(1.08);}
+.pg-lock.locked{background:var(--brand);}
+.pg-lock svg{width:100%;height:100%;display:block;}
+.stage-wrap.pg-locked .pg-h{display:none;}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-top:10px;font-size:calc(12px * var(--k));color:var(--muted);}
+.legend span{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;}
+.legend em{font-style:normal;}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 10px;}
+.color-dot{cursor:pointer;box-shadow:0 0 0 1px rgba(0,0,0,.12);transition:transform .12s;}
+.color-dot:hover{transform:scale(1.35);box-shadow:0 0 0 2px rgba(47,125,79,.5);}
+.color-pop{position:fixed;z-index:1000;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:10px;display:none;}
+.color-pop.open{display:block;}
+.color-pop .pop-title{font-size:calc(12px * var(--k));color:var(--muted);margin-bottom:8px;}
+.color-swatches{display:flex;flex-wrap:wrap;gap:6px;max-width:168px;}
+.color-swatches button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15);cursor:pointer;padding:0;}
+.color-swatches button:hover{transform:scale(1.12);}
+.color-swatches button.active{box-shadow:0 0 0 2px var(--brand);}
+.color-pop .custom-row{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:calc(12px * var(--k));color:var(--muted);}
+.color-pop input[type=color]{width:32px;height:24px;padding:0;border:1px solid var(--line);border-radius:5px;background:none;cursor:pointer;}
+.toolbar{display:flex;align-items:center;gap:8px;font-size:calc(12px * var(--k));color:var(--muted);flex-wrap:wrap;}
+.toolbar input{accent-color:var(--brand);}
+.magnet-btn{position:absolute;z-index:21;right:-9px;top:-9px;width:24px;height:24px;padding:4px;border:1px solid #fff;border-radius:50%;background:var(--brand);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 5px rgba(0,0,0,.22);transition:background .15s;}
+.magnet-btn:hover{transform:scale(1.08);}
+.magnet-btn.off{background:#9aa59b;}
+.magnet-btn svg{width:100%;height:100%;display:block;}
+.toolbar select{border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:inherit;font-size:calc(12px * var(--k));color:var(--ink);background:#fbfdfb;cursor:pointer;}
+.toolbar select:focus{outline:2px solid rgba(47,125,79,.35);outline-offset:1px;}
+input[type=number]{width:calc(72px * var(--k));padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:calc(14px * var(--k));color:var(--ink);background:#fbfdfb;}
+input[type=number]:focus,input[type=range]:focus{outline:2px solid rgba(47,125,79,.35);outline-offset:1px;}
+input:disabled{opacity:.45;cursor:not-allowed;background:#f0f2f0;}
+.tbl-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.tbl{width:100%;min-width:calc(470px * var(--tk));border-collapse:collapse;font-size:calc(13px * var(--tk));table-layout:auto;}
+.tbl th,.tbl td{padding:7px 6px;text-align:center;border-bottom:1px solid var(--line);}
+.tbl th:last-child,.tbl td:last-child{width:1%;white-space:nowrap;}
+.tbl td.name{cursor:default;}
+.name-input{width:calc(82px * var(--tk));padding:2px 4px;font:inherit;font-size:calc(13px * var(--tk));border:1px solid var(--brand);border-radius:5px;background:#fff;}
+.op-btns{display:flex;gap:4px;justify-content:center;white-space:nowrap;flex-wrap:nowrap;}
+.tbl button{white-space:nowrap;flex-shrink:0;}
+.tbl button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.6);}
+.rename-btn{border:1px solid #cfe0d3;background:#f3faf5;color:var(--brand);border-radius:6px;font:inherit;font-size:calc(12px * var(--tk));cursor:pointer;padding:3px 6px;line-height:1.2;}
+.rename-btn:hover{background:#e4f2e8;}
+.del-btn{padding:3px 6px;}
+.tbl tr.total-row{cursor:default;}
+.tbl tr.total-row.selected-pg td{background:#d8ecdd;}
+.tbl tr.total-row td:last-child{font-size:calc(12px * var(--tk));color:var(--muted);}
+.tbl th{font-size:calc(12px * var(--tk));color:var(--muted);font-weight:600;background:#fafcf9;}
+.tbl td.name{text-align:left;font-weight:600;white-space:nowrap;}
+.tbl tr.total-row td{background:var(--brand-soft);font-weight:700;}
+.tbl tr.empty-row td{color:var(--muted);}
+.tbl tr.active td{background:#fff8ee;}
+.tbl input[type=number]{width:calc(60px * var(--tk));padding:4px 5px;font-size:calc(13px * var(--tk));}
+.bar-track{display:flex;height:14px;border-radius:8px;overflow:hidden;margin-top:12px;background:#eef2ee;}
+.seg{height:100%;transition:width .18s;}
+.seg.empty{background:#dfe6df;}
+.slider-row{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:calc(14px * var(--k));}
+.slider-row label{width:56px;font-weight:600;}
+.slider-row input[type=range]{flex:1;accent-color:var(--brand);}
+.slider-row .val{width:56px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700;}
+.sel-area{margin-top:10px;padding:10px 12px;background:var(--brand-soft);border-radius:10px;font-size:calc(14px * var(--k));}
+.sel-area b{font-size:calc(20px * var(--k));color:var(--brand);}
+.reset{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:calc(12px * var(--k));cursor:pointer;color:var(--muted);}
+.reset:hover{border-color:var(--brand);color:var(--brand);}
+.add-btn{border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:calc(12px * var(--k));cursor:pointer;}
+.add-btn:hover{background:#256a43;}
+.op-add{padding:calc(3px * var(--k)) calc(7px * var(--k));font-size:calc(11px * var(--k));}
+.hd-btns{display:flex;gap:8px;}
+.del-btn{border:1px solid #efc9c4;background:#fff6f4;color:#c0392b;border-radius:6px;font:inherit;font-size:calc(12px * var(--tk));cursor:pointer;padding:3px 8px;line-height:1.2;}
+.del-btn:hover{background:#fdeae7;border-color:#e0a79f;}
+.name-edit{border:1px solid var(--brand);border-radius:5px;padding:2px 5px;font:inherit;font-size:calc(13px * var(--tk));width:calc(78px * var(--tk));background:#fff;}
+.foot{max-width:1240px;margin:6px auto 26px;padding:0 18px;font-size:calc(12px * var(--k));color:#9aa89d;text-align:center;}
+@media(max-width:900px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px auto;padding:0 10px;}
+  .play-box{height:auto;min-height:0;padding:8px;}
+  .card{padding:10px;}
+  .top{padding:14px 16px;}
+  .top h1{font-size:calc(20px * var(--k));}
+  .formula .f-main{font-size:calc(15px * var(--k));}
+  .tbl{font-size:calc(12px * var(--tk));}
+  .tbl th,.tbl td{padding:6px 3px;}
+  .tbl input[type=number]{width:calc(50px * var(--tk));font-size:calc(12px * var(--tk));padding:3px;}
+}
+@media(max-width:480px){
+  .play-box{height:auto;min-height:0;padding:5px;}
+  .card{padding:8px;}
+  .wrap{padding:0 6px;}
+  .card-hd{flex-wrap:wrap;}
+  .reg-h.right{width:14px;height:30px;}
+  .reg-h.bottom{width:30px;height:14px;}
+  .reg-h.corner{width:18px;height:18px;}
+  .pg-h.right{height:36px;width:14px;}
+  .pg-h.bottom{width:36px;height:14px;}
+  .pg-h.corner{width:22px;height:22px;}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>面积与长方形的长和宽</h1>
+    <p>操场分区互动课件 · 支持精度切换 · 拖动换位自动吸附、互不重叠</p>
+  </div>
+  <div class="formula">
+    <span class="f-main">长方形面积 = 长 × 宽</span>
+    <span class="f-sub">占比 = 区域面积 ÷ 操场总面积</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <div class="card-hd">
+      <h2>操场分区示意</h2>
+      <div class="toolbar">
+        <label>方格 <select id="gridSel"><option value="10">10 米方格</option><option value="5">5 米方格</option><option value="1">1 米方格</option><option value="0">不显示</option></select></label>
+        <label>精度 <select id="precSel"><option value="0.1">精确到 0.1 米</option><option value="0.5">精确到 0.5 米</option><option value="1">精确到 1 米</option></select></label>
+        <label>字号 <select id="fontSel"><option value="auto">自适应</option><option value="1">标准</option><option value="1.15">较大</option><option value="1.3">大</option><option value="1.45">特大</option></select></label>
+      </div>
+    </div>
+    <div class="play-box">
+      <div class="stage-wrap" id="stageWrap">
+        <div class="playground" id="playground"></div>
+        <div class="pg-h right" id="pgRight" title="左右拖动：改变操场长"></div>
+        <div class="pg-h bottom" id="pgBottom" title="上下拖动：改变操场宽"></div>
+        <div class="pg-h corner" id="pgCorner" title="拖动：同时改变操场长和宽"></div>
+        <button class="magnet-btn" id="snapBtn" title="吸附已开启（点击关闭）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v9a6 6 0 0 0 12 0V3"></path><path d="M6 3h4M14 3h4"></path></svg></button>
+        <button class="pg-lock" id="pgLock" title="锁定/解锁操场整体大小"></button>
+      </div>
+    </div>
+    <p class="hint" style="margin:10px 0 0">操作提示：拖区域内部换位（自动吸附、不重叠）；拖区域把手改长宽；拖操场把手改整体尺寸。点名称前圆点改颜色，点锁可锁定长宽；操场左下角的锁可锁定整体大小，右上角磁铁可开关吸附。</p>
+  </section>
+
+  <aside>
+    <section class="card">
+      <div class="card-hd"><h2>面积配比列表</h2><div class="hd-btns"><button class="add-btn" id="addBtn">＋ 新增地块</button><button class="reset" id="resetBtn">重置</button></div></div>
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>区域</th><th>长(m)</th><th>宽(m)</th><th>面积(㎡)</th><th>占比</th><th>操作</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table></div>
+      <div class="bar-track" id="barTrack"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2>调节选中区域 · <span id="selName">—</span></h2></div>
+      <div class="slider-row"><label>长</label><input type="range" id="sL" min="0.1" max="60" step="0.1"><span class="val" id="sLv">0</span></div>
+      <div class="slider-row"><label>宽</label><input type="range" id="sW" min="0.1" max="40" step="0.1"><span class="val" id="sWv">0</span></div>
+      <div class="sel-area">选中区域面积 = 长 <span id="selDimL">—</span>m × 宽 <span id="selDimW">—</span>m = <b id="selArea">0</b>㎡</div>
+    </section>
+  </aside>
+</main>
+
+<p class="foot">适用学段：小学中年级（长方形面积）</p>
+
+<div class="color-pop" id="colorPop">
+  <div class="pop-title" id="popTitle">选择颜色</div>
+  <div class="color-swatches" id="popSwatches"></div>
+  <div class="custom-row"><span>自定义</span><input type="color" id="popCustom" value="#2f7d4f"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const EPS=1e-6, SNAP=1.2, SNAP_RELEASE=2.0, REF_L=60, REF_W=40;
+  let precision=1, gridSize=1, fontMode='auto', snapEnabled=true, playLocked=false;
+  function applyFontScale(){
+    let k=1;
+    if(fontMode==='auto'){
+      const w=window.innerWidth;
+      if(w<600) k=1;
+      else if(w<900) k=1+(w-600)/300*0.15;
+      else if(w<1300) k=1.15;
+      else k=clamp(1.15+(w-1300)/1800*0.05,1.15,1.2);
+    }else{
+      k=parseFloat(fontMode)||1;
+    }
+    const w=window.innerWidth;
+    // 手动档：操场图形文字随字号档位真实缩放；自动档：沿用按屏宽自适应并设上限
+    const gk=fontMode==='auto'
+      ? (w<600 ? 0.9 : clamp(k*1.2,1.25,1.45))
+      : (w<600 ? 0.9 : 1.2)*k;
+    document.documentElement.style.setProperty('--k',k.toFixed(3));
+    document.documentElement.style.setProperty('--gk',gk.toFixed(3));
+  }
+  const minSize=()=>precision;
+  const EXTRA_COLORS=['#2a9d8f','#e76f51','#7209b7','#457b9d','#bc6c25','#6a994e'];
+  let customSeq=0;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const roundV=v=>Number((Math.round(v/precision)*precision).toFixed(4));
+  const fmt=v=>roundV(v).toFixed(precision===1?0:1);
+  const hexRgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;};
+  // 把区域色按 t 比例向白色混合，得到不透明的浅色底，供尺寸文字块使用（不会透出网格）
+  const mixWhite=(hex,t)=>{const n=parseInt(hex.slice(1),16);const ch=v=>Math.round(v+(255-v)*t);return `rgb(${ch(n>>16&255)},${ch(n>>8&255)},${ch(n&255)})`;};
+  const $=(id)=>document.getElementById(id);
+  // 锁图标：开锁（默认）/闭锁，白色线性图标，随 --gk 缩放
+  const ICON_UNLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 7.5-2"></path></svg>';
+  const ICON_LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';
+
+  const STORE_KEY='areaCoursewareState_v1';
+  const DEFAULTS=()=>({
+    L:60, W:40,
+    regions:[
+      {id:'basket', name:'篮球',   badge:'篮', color:'#e8663c', x:0,  y:0,  w:26, h:18},
+      {id:'rope',   name:'跳绳',   badge:'绳', color:'#3b82c4', x:34, y:0,  w:26, h:14},
+      {id:'hacky',  name:'踢毽子', badge:'毽', color:'#dd9a1f', x:0,  y:22, w:26, h:18},
+      {id:'mao',    name:'三毛球', badge:'毛', color:'#8a63c9', x:34, y:16, w:26, h:24}
+    ],
+    selected:'basket'
+  });
+
+  function readStoreCandidates(){
+    const out=[];
+    try{const r=localStorage.getItem(STORE_KEY);if(r) out.push(r);}catch(e){}
+    try{if(window.name&&window.name.indexOf('AC|')===0) out.push(window.name.slice(3));}catch(e){}
+    return out;
+  }
+  function writeStore(json){
+    let ok=false;
+    try{localStorage.setItem(STORE_KEY,json);ok=true;}catch(e){}
+    try{window.name='AC|'+json;ok=true;}catch(e){}
+    return ok;
+  }
+  function parseCandidate(raw){
+    if(!raw) return null;
+    try{
+      const d=JSON.parse(raw);
+      if(!d||!Array.isArray(d.regions)||!d.regions.length) return null;
+      if(typeof d.L!=='number'||!isFinite(d.L)||d.L<30||d.L>120) return null;
+      if(typeof d.W!=='number'||!isFinite(d.W)||d.W<20||d.W>80) return null;
+      const regions=d.regions.filter(r=>r&&typeof r.id==='string'&&typeof r.name==='string'&&
+        typeof r.x==='number'&&isFinite(r.x)&&typeof r.y==='number'&&isFinite(r.y)&&
+        typeof r.w==='number'&&isFinite(r.w)&&r.w>=0.1&&typeof r.h==='number'&&isFinite(r.h)&&r.h>=0.1);
+      if(!regions.length) return null;
+      regions.forEach(r=>{r.locked=(r.locked===true);});
+      d.regions=regions;
+      d.selected=(d.selected==='__pg__'||d.selected===null||regions.some(r=>r.id===d.selected))?d.selected:regions[0].id;
+      if(d.precision!==0.1&&d.precision!==0.5&&d.precision!==1) d.precision=1;
+      if(typeof d.gridSize!=='number'||[0,1,5,10].indexOf(d.gridSize)<0) d.gridSize=1;
+      if(['auto','1','1.15','1.3','1.45'].indexOf(d.fontMode)<0) d.fontMode='auto';
+      d.snapEnabled=(d.snapEnabled===false)?false:true;
+      d.playLocked=(d.playLocked===true);
+      const maxCustom=Math.max(0,...regions.map(r=>{const m=/^custom-(\d+)$/.exec(r.id);return m?+m[1]:0;}));
+      d.customSeq=Math.max(typeof d.customSeq==='number'&&isFinite(d.customSeq)?d.customSeq:0,maxCustom);
+      return d;
+    }catch(e){return null;}
+  }
+  function loadState(){
+    const list=readStoreCandidates();
+    for(const raw of list){const d=parseCandidate(raw);if(d) return d;}
+    return null;
+  }
+
+  function saveState(){
+    const json=JSON.stringify({
+      L:state.L,W:state.W,regions:state.regions,selected:state.selected,customSeq:customSeq,
+      precision:precision,gridSize:gridSize,fontMode:fontMode,snapEnabled:snapEnabled,playLocked:playLocked
+    });
+    writeStore(json);
+  }
+  let saveTimer=null;
+  function scheduleSave(){
+    saveState();
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(saveState,250);
+  }
+
+  const loaded=loadState();
+  let state=loaded?{L:loaded.L,W:loaded.W,regions:loaded.regions,selected:loaded.selected}:DEFAULTS();
+  if(loaded){
+    customSeq=loaded.customSeq||0;
+    precision=loaded.precision||1;
+    gridSize=typeof loaded.gridSize==='number'?loaded.gridSize:1;
+    fontMode=loaded.fontMode||'auto';
+    snapEnabled=(loaded.snapEnabled!==false);
+    playLocked=(loaded.playLocked===true);
+  }
+
+  let scale=1;
+  let drag=null;
+  let snapTimer=null;
+
+  const getRegion=id=>state.regions.find(r=>r.id===id);
+  const selectedRegion=()=>getRegion(state.selected);
+  const totalArea=()=>state.L*state.W;
+  const setVal=(el,v)=>{if(document.activeElement!==el) el.value=v;};
+  const maxRight=()=>state.regions.length?Math.max(...state.regions.map(r=>roundV(r.x+r.w))):0;
+  const maxBottom=()=>state.regions.length?Math.max(...state.regions.map(r=>roundV(r.y+r.h))):0;
+  const overlaps=(x,y,w,h,o)=>x<o.x+o.w-EPS && x+w>o.x+EPS && y<o.y+o.h-EPS && y+h>o.y+EPS;
+
+  function computeScale(){
+    const box=document.querySelector('.play-box');
+    if(!box){scale=1;return;}
+    const cs=getComputedStyle(box);
+    const padX=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)||0;
+    const padY=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)||0;
+    const mobile=window.matchMedia('(max-width:900px)').matches;
+    const extra=mobile?6:12;
+    const availW=Math.max(120,box.clientWidth-padX-extra);
+    if(mobile){
+      scale=availW/state.L;
+    }else{
+      const availH=Math.max(100,box.clientHeight-padY-extra);
+      scale=Math.min(availW/state.L,availH/state.W);
+    }
+  }
+
+  function validPos(r,x,y){
+    if(x<-EPS||y<-EPS||x+r.w>state.L+EPS||y+r.h>state.W+EPS) return false;
+    return !state.regions.some(o=>o.id!==r.id&&overlaps(x,y,r.w,r.h,o));
+  }
+
+  // 单轴对齐位置：操场两边 + 与该轴真正相邻（另一轴有重叠）的区域的四条边。
+  // 关键：只有 y 方向重叠才提供 x 吸附线、x 方向重叠才提供 y 吸附线，
+  // 否则会在空旷处凭空吸住，造成拖动时莫名卡顿。
+  function axisSnapValues(r,isX){
+    const size=isX?r.w:r.h, max=(isX?state.L:state.W)-size;
+    const vals=[0,max];
+    state.regions.forEach(o=>{
+      if(o.id===r.id) return;
+      // isX：要求 y 方向有重叠，x 吸附线才有意义
+      if(isX ? (r.y>=o.y+o.h-EPS || r.y+r.h<=o.y+EPS)
+             : (r.x>=o.x+o.w-EPS || r.x+r.w<=o.x+EPS)) return;
+      const lo=isX?o.x:o.y, hi=lo+(isX?o.w:o.h);
+      vals.push(lo-size, hi, lo, hi-size);
+    });
+    return vals.map(v=>clamp(v,0,max));
+  }
+  // 单轴的所有吸附候选（含原始目标），按距目标由近到远。
+  // sticky=上一帧已吸附的线：已吸附的线用更大的释放阈值 SNAP_RELEASE，
+  // 未吸附的线用进入阈值 SNAP。两阈值形成滞回，避免鼠标在边界附近游走时反复吸放。
+  function snapAxisOptions(r,t,isX,sticky){
+    const max=(isX?state.L:state.W)-(isX?r.w:r.h);
+    const t0=clamp(t,0,max);
+    const opts=[{v:t0,d:0,snap:false}];      // 原始目标（未吸附）
+    const hasSticky=sticky!==null&&sticky!==undefined;
+    axisSnapValues(r,isX).forEach(v=>{
+      const d=Math.abs(v-t0);
+      const lim=(hasSticky&&Math.abs(v-sticky)<EPS)?SNAP_RELEASE:SNAP;
+      if(d<=lim+EPS) opts.push({v,d,snap:true});
+    });
+    // 同一条线可能被多次加入，去重：优先保留吸附标记，其次偏离更小的
+    const uniq=new Map();
+    opts.forEach(o=>{
+      const k=o.v.toFixed(4), cur=uniq.get(k);
+      if(!cur||(o.snap&&!cur.snap)||(o.snap===cur.snap&&o.d<cur.d)) uniq.set(k,o);
+    });
+    const out=[...uniq.values()];
+    out.sort((a,b)=>a.d-b.d);
+    return out;
+  }
+
+  // allowX/allowY：拖动时按本次移动方向限制吸附轴；复位调用不传，两轴都允许
+  // 两轴各自枚举候选并组合，优先选"吸附边数多、偏离目标小"且不重叠的位置，
+  // 这样斜向拖到角时两条边都能吸住；某组合重叠时会尝试其它组合而非直接放弃一轴。
+  // 返回值附带 snapped（供调用方只在真正吸附时闪提示）与 snapX/snapY（本帧实际吸附线，
+  // 供下一帧做方向感知的释放判断）。
+  function findPlacement(r,tx,ty,allowX,allowY,stickyX,stickyY){
+    tx=clamp(tx,0,state.L-r.w); ty=clamp(ty,0,state.W-r.h);
+    const xs=allowX===false?[{v:tx,d:0,snap:false}]:snapAxisOptions(r,tx,true,stickyX);
+    const ys=allowY===false?[{v:ty,d:0,snap:false}]:snapAxisOptions(r,ty,false,stickyY);
+    let best=null,bestKey=null;
+    xs.forEach(cx=>ys.forEach(cy=>{
+      if(!validPos(r,cx.v,cy.v)) return;
+      const snapped=(cx.snap?1:0)+(cy.snap?1:0);         // 吸附的边数，越多越优先
+      const off=cx.d+cy.d;                                // 偏离目标越小越好
+      const key=[-snapped,off];
+      if(!bestKey||key[0]<bestKey[0]||(key[0]===bestKey[0]&&key[1]<bestKey[1])){
+        best={x:cx.v,y:cy.v,snapped:snapped>0,
+              snapX:cx.snap?cx.v:null,snapY:cy.snap?cy.v:null}; bestKey=key;
+      }
+    }));
+    if(best) return {x:roundV(best.x),y:roundV(best.y),snapped:best.snapped,
+                     snapX:best.snapX,snapY:best.snapY};
+    // 目标整点正落在障碍上：退一步固定某一轴为当前值再试，
+    // 避免"贴着邻居往另一轴拖"时因该轴目标重叠而整块卡住不跟手。
+    const fallbacks=[];
+    if(Math.abs(tx-r.x)>EPS) fallbacks.push({x:r.x,y:ty});
+    if(Math.abs(ty-r.y)>EPS) fallbacks.push({x:tx,y:r.y});
+    for(const f of fallbacks){
+      if(validPos(r,f.x,f.y)) return {x:roundV(f.x),y:roundV(f.y),snapped:false,snapX:null,snapY:null};
+    }
+    return {x:roundV(r.x),y:roundV(r.y),snapped:false,snapX:null,snapY:null};
+  }
+
+  function sizeCaps(r){
+    let capW=state.L-r.x, capH=state.W-r.y;
+    state.regions.forEach(o=>{
+      if(o.id===r.id) return;
+      const yOverlap=r.y<o.y+o.h-EPS && r.y+r.h>o.y+EPS;
+      const xOverlap=r.x<o.x+o.w-EPS && r.x+r.w>o.x+EPS;
+      if(yOverlap && o.x>=r.x+r.w-EPS) capW=Math.min(capW,o.x-r.x);
+      if(xOverlap && o.y>=r.y+r.h-EPS) capH=Math.min(capH,o.y-r.y);
+    });
+    return {capW,capH};
+  }
+  function clampSize(r,w,h){
+    const {capW,capH}=sizeCaps(r);
+    return {
+      w:capW<minSize()?r.w:roundV(clamp(w,minSize(),capW)),
+      h:capH<minSize()?r.h:roundV(clamp(h,minSize(),capH))
+    };
+  }
+
+  // 缩放吸附：把目标尺寸 v 吸附到"该边缘可对齐的线"（其它区域的边 / 操场边界）。
+  // cap 为不重叠的最大尺寸，超过 cap 的线不参与。
+  // dir 为本帧尺寸相对原尺寸的变化方向（+放大 / -缩小）：只吸附"顺着拖动方向"的线，
+  // 往回缩时不会被刚贴上的线粘住（反向吸附）。
+  function snapSize(r,v,isX,cap,base,dir){
+    if(cap<minSize()) return v;
+    const targets=isX?[state.L-r.x]:[state.W-r.y];
+    state.regions.forEach(o=>{
+      if(o.id===r.id) return;
+      if(isX){
+        if(r.y<o.y+o.h-EPS && r.y+r.h>o.y+EPS) targets.push(o.x-r.x, o.x+o.w-r.x);
+      }else{
+        if(r.x<o.x+o.w-EPS && r.x+r.w>o.x+EPS) targets.push(o.y-r.y, o.y+o.h-r.y);
+      }
+    });
+    let best=v,bd=SNAP+EPS;
+    targets.forEach(t=>{
+      if(t<minSize()-EPS||t>cap+EPS) return;
+      // 只吸附与拖动方向一致的线：放大时只吸更大的线，缩小时只吸更小的线
+      // （含等号，避免刚贴上的那条线在往回缩时把尺寸反向粘住）
+      if(dir>0 && t<base-EPS) return;
+      if(dir<0 && t>base-EPS) return;
+      const d=Math.abs(t-v);
+      if(d<=bd){best=t;bd=d;}
+    });
+    return best;
+  }
+
+  function flashSnap(r,changed){
+    if(!changed) return;
+    const el=$('reg-'+r.id); if(!el) return;
+    el.classList.add('snap-hint');
+    clearTimeout(snapTimer);
+    snapTimer=setTimeout(()=>el.classList.remove('snap-hint'),220);
+  }
+
+  function buildRegions(){
+    const pg=$('playground'); pg.innerHTML='';
+    state.regions.forEach(r=>{
+      const el=document.createElement('div');
+      el.className='reg'+(r.locked?' is-locked':''); el.id='reg-'+r.id;
+      el.style.setProperty('--rc',r.color);
+      el.style.setProperty('--rc-bg',hexRgba(r.color,.8));
+      el.innerHTML='<div class="reg-head"><span class="badge lock-btn" title="'+(r.locked?'点击解锁长宽':'点击锁定长宽')+'">'+(r.locked?ICON_LOCK:ICON_UNLOCK)+'</span><span>'+r.name+'</span></div>'+
+                   '<div class="reg-dim"></div>'+
+                   '<div class="reg-h right" title="左右拖动：只改变长"></div>'+
+                   '<div class="reg-h bottom" title="上下拖动：只改变宽"></div>'+
+                   '<div class="reg-h corner" title="拖动：同时改变长和宽"></div>';
+      el.addEventListener('pointerdown',e=>startRegionDrag(e,r,'move',el));
+      pg.appendChild(el);
+      // 锁按钮：点击切换长宽锁定（阻止冒泡，避免触发位置拖动）
+      const lockBtn=el.querySelector('.lock-btn');
+      lockBtn.addEventListener('pointerdown',e=>e.stopPropagation());
+      lockBtn.addEventListener('click',e=>{
+        e.stopPropagation();
+        r.locked=!r.locked;
+        rebuildAll(); selectRegion(r.id); updateScene(); saveState();
+      });
+      [['right','w'],['bottom','h'],['corner','wh']].forEach(([cls,mode])=>{
+        const h=el.querySelector('.reg-h.'+cls);
+        h.addEventListener('pointerdown',e=>startRegionDrag(e,r,mode,h));
+      });
+    });
+  }
+
+  function startRegionDrag(e,r,mode,el){
+    e.preventDefault(); e.stopPropagation();
+    if(r.locked && mode!=='move') return;   // 锁定后禁止改长宽（把手已隐藏，双重保险）
+    selectRegion(r.id);
+    el.setPointerCapture(e.pointerId);
+    drag={id:r.id,type:mode==='move'?'move':'resize',mode:mode,sx:e.clientX,sy:e.clientY,scale:scale,
+          ox:r.x,oy:r.y,ow:r.w,oh:r.h,armedX:false,armedY:false,
+          snapX:null,snapY:null,lastMX:undefined,lastMY:undefined,el:el};
+  }
+
+  // 吸附磁铁按钮：开启时品牌色、关闭时灰显，点击切换
+  function updateSnapBtn(){
+    const btn=$('snapBtn'); if(!btn) return;
+    btn.classList.toggle('off',!snapEnabled);
+    btn.title=snapEnabled?'吸附已开启（点击关闭）':'吸附已关闭（点击开启）';
+  }
+  // 操场整体大小锁：左下角锁按钮切换，锁定时隐藏三个尺寸把手并禁用整体长宽输入/滑块
+  function updatePgLock(){
+    const btn=$('pgLock'); if(!btn) return;
+    btn.innerHTML=playLocked?ICON_LOCK:ICON_UNLOCK;
+    btn.classList.toggle('locked',playLocked);
+    btn.title=playLocked?'点击解锁操场整体大小':'点击锁定操场整体大小';
+    $('stageWrap').classList.toggle('pg-locked',playLocked);
+    ['in-L-pg','in-W-pg'].forEach(id=>{const el=$(id);if(el) el.disabled=playLocked;});
+  }
+  function startPlayDrag(e,which,el){
+    e.preventDefault(); e.stopPropagation();
+    if(playLocked) return;   // 锁定操场整体大小后禁止拖动尺寸把手
+    el.setPointerCapture(e.pointerId);
+    drag={type:'play',which:which,sx:e.clientX,sy:e.clientY,scale:scale,oL:state.L,oW:state.W,el:el};
+  }
+
+  function moveDrag(e){
+    if(!drag) return;
+    if(drag.type==='move'){
+      const r=getRegion(drag.id);
+      const dx=(e.clientX-drag.sx)/drag.scale, dy=(e.clientY-drag.sy)/drag.scale;
+      // 每轴独立起手缓冲：某轴位移达到 SNAP 前该轴不吸附。
+      // 关键：先拖到一边吸附后换轴拖时，新轴要重新缓冲，否则起步会被原边线吸回而弹跳。
+      // 未缓冲完成的轴仍走 findPlacement（关闭该轴吸附），保证跟随鼠标的同时不重叠。
+      if(!drag.armedX && Math.abs(dx)>=SNAP) drag.armedX=true;
+      if(!drag.armedY && Math.abs(dy)>=SNAP) drag.armedY=true;
+      // 吸附开关关闭时直接禁用两轴吸附（仍走 findPlacement 防重叠、不出界）
+      const allowX=snapEnabled && drag.armedX && Math.abs(dx)>0.3;
+      const allowY=snapEnabled && drag.armedY && Math.abs(dy)>0.3;
+      const p=findPlacement(r,drag.ox+dx,drag.oy+dy,allowX,allowY,drag.snapX,drag.snapY);
+      drag.snapX=p.snapX; drag.snapY=p.snapY;
+      flashSnap(r,p.snapped);
+      r.x=roundV(p.x); r.y=roundV(p.y);
+      placeRegion(r); syncPanel();
+    }else if(drag.type==='resize'){
+      const r=getRegion(drag.id);
+      const dx=(e.clientX-drag.sx)/drag.scale, dy=(e.clientY-drag.sy)/drag.scale;
+      const modeW=drag.mode==='w'||drag.mode==='wh', modeH=drag.mode==='h'||drag.mode==='wh';
+      let w=modeW?drag.ow+dx:drag.ow, h=modeH?drag.oh+dy:drag.oh;
+      const {capW,capH}=sizeCaps(r);
+      // 手势方向要看"相对上一帧鼠标位移的变化"，不能用相对起点的 dx：
+      // 拖大后再往回缩时 dx 仍是正的，用它会把缩小误判成放大，导致反向吸附卡住。
+      const dirX=drag.lastDX===undefined?0:Math.sign(dx-drag.lastDX);
+      const dirY=drag.lastDY===undefined?0:Math.sign(dy-drag.lastDY);
+      // 每轴独立起手缓冲：某轴缩放量达到 SNAP 前该轴不吸附；换轴缩放时新轴同样重新缓冲
+      if(!drag.armedX && Math.abs(dx)>=SNAP) drag.armedX=true;
+      if(!drag.armedY && Math.abs(dy)>=SNAP) drag.armedY=true;
+      // 只吸附与手势方向一致的线：放大时排除比当前尺寸更小的线，缩小时排除比当前更大（含等于）的线，
+      // 这样刚贴上的边不会把往回缩的动作反向粘住；dir=0（鼠标未动）时不过滤，保持常规吸附。
+      let didSnap=false;
+      if(modeW && snapEnabled && drag.armedX){const sw=snapSize(r,w,true,capW,r.w,dirX);if(Math.abs(sw-w)>EPS)didSnap=true;w=sw;}
+      if(modeH && snapEnabled && drag.armedY){const sh=snapSize(r,h,false,capH,r.h,dirY);if(Math.abs(sh-h)>EPS)didSnap=true;h=sh;}
+      const s=clampSize(r,w,h);
+      flashSnap(r,didSnap);
+      r.w=s.w; r.h=s.h;
+      placeRegion(r); syncPanel();
+      drag.lastDX=dx; drag.lastDY=dy;
+    }else if(drag.type==='play'){
+      const dx=(e.clientX-drag.sx)/drag.scale, dy=(e.clientY-drag.sy)/drag.scale;
+      const minL=Math.max(30,maxRight()), minW=Math.max(20,maxBottom());
+      let L=drag.oL, W=drag.oW;
+      if(drag.which==='right'||drag.which==='corner') L=clamp(drag.oL+dx,minL,120);
+      if(drag.which==='bottom'||drag.which==='corner') W=clamp(drag.oW+dy,minW,80);
+      state.L=roundV(L); state.W=roundV(W);
+      updateScene();
+    }
+  }
+
+  function endDrag(e){
+    if(!drag) return;
+    try{drag.el.releasePointerCapture(e.pointerId);}catch(_){}
+    drag=null; syncPanel();
+  }
+
+  function placeRegion(r){
+    const el=$('reg-'+r.id); if(!el) return;
+    el.style.left=(r.x*scale)+'px'; el.style.top=(r.y*scale)+'px';
+    el.style.width=(r.w*scale)+'px'; el.style.height=(r.h*scale)+'px';
+    el.querySelector('.reg-dim').textContent='长 '+fmt(r.w)+'m × 宽 '+fmt(r.h)+'m = '+fmt(r.w*r.h)+'㎡';
+  }
+
+  function buildTable(){
+    const tb=$('tbody'); tb.innerHTML='';
+    const tr=document.createElement('tr'); tr.className='total-row'; tr.id='row-pg';
+    tr.innerHTML='<td class="name">操场（整体）</td>'+
+      '<td><input type="number" id="in-L-pg" min="30" max="120" step="0.1"></td>'+
+      '<td><input type="number" id="in-W-pg" min="20" max="80" step="0.1"></td>'+
+      '<td id="ar-pg">0</td><td>100%</td><td>—</td>';
+    tr.addEventListener('click',e=>{if(e.target.tagName!=='INPUT') selectRegion('__pg__');});
+    tb.appendChild(tr);
+    state.regions.forEach(r=>{
+      const row=document.createElement('tr'); row.id='row-'+r.id;
+      row.innerHTML='<td class="name" id="name-'+r.id+'"><span class="dot color-dot" data-id="'+r.id+'" title="点击修改颜色" style="background:'+r.color+'"></span> <span class="name-text">'+r.name+'</span></td>'+
+        '<td><input type="number" id="in-L-'+r.id+'" min="0.1" step="0.1"></td>'+
+        '<td><input type="number" id="in-W-'+r.id+'" min="0.1" step="0.1"></td>'+
+        '<td id="ar-'+r.id+'">0</td><td id="pc-'+r.id+'">0%</td>'+
+        '<td><div class="op-btns"><button class="rename-btn" data-id="'+r.id+'" title="'+(r.locked?'请先解锁后再改名':'重命名该地块')+'"'+(r.locked?' disabled':'')+'>改名</button><button class="del-btn" data-id="'+r.id+'" title="'+(r.locked?'请先解锁后再删除':'删除该地块')+'"'+(r.locked?' disabled':'')+'>删除</button></div></td>';
+      row.addEventListener('click',e=>{if(e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON') selectRegion(r.id);});
+      tb.appendChild(row);
+    });
+    tb.querySelectorAll('.del-btn').forEach(b=>b.addEventListener('click',e=>{
+      e.stopPropagation(); removeRegion(b.dataset.id);
+    }));
+    tb.querySelectorAll('.rename-btn').forEach(b=>b.addEventListener('click',e=>{
+      e.stopPropagation(); startRename(b.dataset.id);
+    }));
+    tb.querySelectorAll('.color-dot').forEach(d=>d.addEventListener('click',e=>{
+      e.stopPropagation(); openColorPop(d.dataset.id,d);
+    }));
+    const empty=document.createElement('tr'); empty.className='empty-row';
+    empty.innerHTML='<td class="name">未分配空地</td><td>—</td><td>—</td>'+
+      '<td id="ar-empty">0</td><td id="pc-empty">0%</td>'+
+      '<td><button class="add-btn op-add" id="emptyAddBtn">＋ 新增地块</button></td>';
+    tb.appendChild(empty);
+  }
+
+  function buildBar(){
+    const bar=$('barTrack'); bar.innerHTML='';
+    state.regions.forEach(r=>{
+      const s=document.createElement('div'); s.className='seg'; s.id='seg-'+r.id;
+      s.style.background=r.color; s.title=r.name; bar.appendChild(s);
+    });
+    const e=document.createElement('div'); e.className='seg empty'; e.id='seg-empty'; e.title='未分配空地'; bar.appendChild(e);
+  }
+
+  function buildLegend(){
+    const lg=$('legend'); lg.innerHTML='';
+    state.regions.forEach(r=>{
+      const s=document.createElement('span'); s.id='leg-'+r.id;
+      s.innerHTML='<i class="dot" style="background:'+r.color+'"></i><b>'+r.name+'</b> <em id="legv-'+r.id+'"></em>';
+      lg.appendChild(s);
+    });
+  }
+
+  // 颜色选择器：点击配比列表左侧圆点弹出，可选预设色或自定义色。
+  // 用于把多个同名场地（如两个三毛球）改成同一颜色以便区分/统一。
+  const PRESET_COLORS=['#e8663c','#3b82c4','#dd9a1f','#8a63c9','#2a9d8f','#e76f51','#7209b7','#457b9d','#bc6c25','#6a994e','#2f7d4f','#c0392b'];
+  let popTarget=null;
+  function openColorPop(id,anchor){
+    const r=getRegion(id); if(!r) return;
+    popTarget=id;
+    const pop=$('colorPop');
+    $('popTitle').textContent='为「'+r.name+'」选择颜色';
+    const sw=$('popSwatches'); sw.innerHTML='';
+    PRESET_COLORS.forEach(c=>{
+      const btn=document.createElement('button');
+      btn.type='button'; btn.style.background=c; btn.title=c;
+      if(c.toLowerCase()===String(r.color).toLowerCase()) btn.className='active';
+      btn.addEventListener('click',e=>{e.stopPropagation();applyRegionColor(id,c);closeColorPop();});
+      sw.appendChild(btn);
+    });
+    $('popCustom').value=/^#[0-9a-f]{6}$/i.test(r.color)?r.color:'#2f7d4f';
+    pop.classList.add('open');
+    // 定位在圆点附近，避免超出视口
+    const rect=anchor.getBoundingClientRect();
+    let left=rect.left, top=rect.bottom+6;
+    const pw=pop.offsetWidth, ph=pop.offsetHeight;
+    if(left+pw>window.innerWidth-8) left=window.innerWidth-pw-8;
+    if(top+ph>window.innerHeight-8) top=rect.top-ph-6;
+    pop.style.left=Math.max(8,left)+'px'; pop.style.top=Math.max(8,top)+'px';
+  }
+  function closeColorPop(){ $('colorPop').classList.remove('open'); popTarget=null; }
+  function applyRegionColor(id,color){
+    const r=getRegion(id); if(!r) return;
+    r.color=color;
+    rebuildAll(); selectRegion(id); updateScene(); saveState();
+  }
+
+  function findFreeSpot(w,h){
+    const tmp={id:'__probe__',w:w,h:h};
+    for(let y=0;y<=state.W-h+EPS;y+=precision){
+      for(let x=0;x<=state.L-w+EPS;x+=precision){
+        const px=roundV(x),py=roundV(y);
+        if(validPos(tmp,px,py)) return {x:px,y:py};
+      }
+    }
+    return null;
+  }
+
+  function rebuildAll(){
+    buildRegions(); buildTable(); buildBar(); buildLegend(); bindDynamicInputs();
+  }
+
+  function addRegion(){
+    let spot=null,size=10;
+    for(const s of [10,8,6,4,2]){
+      spot=findFreeSpot(s,s);
+      if(spot){size=s;break;}
+    }
+    if(!spot){alert('未分配空地不足：请先缩小现有区域，或把操场调大。');return;}
+    customSeq+=1;
+    const id='custom-'+customSeq;
+    state.regions.push({
+      id:id, name:'新地块'+customSeq, badge:'新',
+      color:EXTRA_COLORS[(customSeq-1)%EXTRA_COLORS.length],
+      x:spot.x, y:spot.y, w:size, h:size, custom:true, locked:false
+    });
+    rebuildAll(); selectRegion(id); updateScene(); saveState();
+  }
+
+  function removeRegion(id){
+    const target=getRegion(id); if(target&&target.locked) return;   // 锁定后禁止删除
+    state.regions=state.regions.filter(r=>r.id!==id);
+    if(state.selected===id) state.selected=state.regions.length?state.regions[0].id:null;
+    rebuildAll();
+    if(state.selected) selectRegion(state.selected);
+    updateScene(); saveState();
+  }
+
+  function startRename(id){
+    const r=getRegion(id); if(!r||r.locked) return;   // 锁定后禁止改名
+    const cell=$('name-'+id); if(!cell) return;
+    const old=r.name;
+    cell.innerHTML='<span class="dot" style="background:'+r.color+'"></span> <input class="name-edit" type="text" maxlength="12" value="'+old.replace(/"/g,'&quot;')+'">';
+    const input=cell.querySelector('.name-edit');
+    let done=false;
+    const finish=(commit)=>{
+      if(done) return; done=true;
+      const v=commit?input.value.trim():old;
+      if(v&&v!==old){r.name=v;r.badge=v.charAt(0);}
+      rebuildAll(); selectRegion(id); updateScene(); saveState();
+    };
+    input.addEventListener('blur',()=>finish(true));
+    input.addEventListener('keydown',e=>{
+      e.stopPropagation();
+      if(e.key==='Enter'){e.preventDefault();finish(true);}
+      else if(e.key==='Escape'){e.preventDefault();finish(false);}
+    });
+    input.focus(); input.select();
+  }
+
+  function realignToPrecision(){
+    state.L=roundV(state.L); state.W=roundV(state.W);
+    state.regions.forEach(r=>{
+      r.x=roundV(r.x); r.y=roundV(r.y);
+      const s=clampSize(r,roundV(r.w),roundV(r.h));
+      r.w=Math.max(minSize(),s.w); r.h=Math.max(minSize(),s.h);
+    });
+    state.regions.forEach(r=>{
+      if(!validPos(r,r.x,r.y)){
+        const p=findPlacement(r,r.x,r.y); r.x=p.x; r.y=p.y;
+      }
+    });
+  }
+
+  function selectRegion(id){
+    state.selected=id;
+    state.regions.forEach(r=>{
+      $('reg-'+r.id).classList.toggle('selected',r.id===id);
+      $('row-'+r.id).classList.toggle('active',r.id===id);
+    });
+    const pgRow=$('row-pg');
+    if(pgRow) pgRow.classList.toggle('selected-pg',id==='__pg__');
+    syncPanel();
+  }
+
+  function clampAll(){
+    state.regions.forEach(r=>{
+      r.x=roundV(clamp(r.x,0,Math.max(0,state.L-minSize())));
+      r.y=roundV(clamp(r.y,0,Math.max(0,state.W-minSize())));
+      r.w=roundV(clamp(r.w,minSize(),state.L-r.x));
+      r.h=roundV(clamp(r.h,minSize(),state.W-r.y));
+    });
+  }
+
+  function updateScene(){
+    applyFontScale();
+    computeScale();
+    const px=(state.L*scale)+'px', py=(state.W*scale)+'px';
+    $('stageWrap').style.width=px; $('stageWrap').style.height=py;
+    const pg=$('playground');
+    pg.style.width=px; pg.style.height=py;
+    if(gridSize>0){
+      const g=(gridSize*scale)+'px';
+      pg.style.backgroundSize=g+' '+g;
+      pg.style.backgroundImage='linear-gradient(to right,rgba(43,110,71,.35) 1px,transparent 1px),linear-gradient(to bottom,rgba(43,110,71,.35) 1px,transparent 1px)';
+    }else{
+      pg.style.backgroundImage='none';
+    }
+    state.regions.forEach(placeRegion);
+    syncPanel();
+  }
+
+  function syncPanel(){
+    const total=totalArea();
+    setVal($('in-L-pg'),fmt(state.L)); setVal($('in-W-pg'),fmt(state.W));
+    $('ar-pg').textContent=fmt(total);
+
+    let used=0;
+    state.regions.forEach(r=>{
+      const a=r.w*r.h; used+=a;
+      setVal($('in-L-'+r.id),fmt(r.w)); setVal($('in-W-'+r.id),fmt(r.h));
+      $('ar-'+r.id).textContent=fmt(a);
+      $('pc-'+r.id).textContent=(a/total*100).toFixed(1)+'%';
+      $('legv-'+r.id).textContent='— '+fmt(a)+'㎡（'+(a/total*100).toFixed(1)+'%）';
+      placeRegion(r);
+    });
+    const step=String(precision);
+    $('in-L-pg').step=step; $('in-W-pg').step=step;
+    $('sL').step=step; $('sW').step=step;
+    state.regions.forEach(r=>{
+      $('in-L-'+r.id).step=step; $('in-W-'+r.id).step=step;
+      $('in-L-'+r.id).min=step; $('in-W-'+r.id).min=step;
+      // 锁定后禁用表格里的长宽输入，避免绕过锁定改尺寸
+      $('in-L-'+r.id).disabled=!!r.locked; $('in-W-'+r.id).disabled=!!r.locked;
+    });
+
+    const empty=Math.max(0,total-used);
+    $('ar-empty').textContent=fmt(empty);
+    $('pc-empty').textContent=(empty/total*100).toFixed(1)+'%';
+
+    const ratios=state.regions.map(r=>r.w*r.h/total*100);
+    const sum=ratios.reduce((a,b)=>a+b,0)+empty/total*100;
+    const k=sum>100?100/sum:1;
+    state.regions.forEach((r,i)=>{$('seg-'+r.id).style.width=(ratios[i]*k)+'%';});
+    $('seg-empty').style.width=(empty/total*100*k)+'%';
+
+    const s=selectedRegion();
+    // 锁定区域或锁定操场整体时禁用长宽滑块
+    const lockPanel=(state.selected==='__pg__')?playLocked:!!(s&&s.locked);
+    $('sL').disabled=lockPanel; $('sW').disabled=lockPanel;
+    if(state.selected==='__pg__'){
+      $('selName').textContent='操场（整体）';
+      $('sL').min='30'; $('sL').max='120'; setVal($('sL'),fmt(state.L)); $('sLv').textContent=fmt(state.L)+'米';
+      $('sW').min='20'; $('sW').max='80'; setVal($('sW'),fmt(state.W)); $('sWv').textContent=fmt(state.W)+'米';
+      $('selDimL').textContent=fmt(state.L); $('selDimW').textContent=fmt(state.W);
+      $('selArea').textContent=fmt(total);
+    }else if(s){
+      $('sL').min=fmt(minSize()); $('sW').min=fmt(minSize());
+      $('selName').textContent=s.name;
+      // 滑块量程固定为操场尺寸，与区域位置(x/y)无关，避免拖动位置时条忽长忽短
+      $('sL').max=fmt(state.L); setVal($('sL'),fmt(s.w)); $('sLv').textContent=fmt(s.w)+'米';
+      $('sW').max=fmt(state.W); setVal($('sW'),fmt(s.h)); $('sWv').textContent=fmt(s.h)+'米';
+      $('selDimL').textContent=fmt(s.w); $('selDimW').textContent=fmt(s.h);
+      $('selArea').textContent=fmt(s.w*s.h);
+    }else{
+      $('selName').textContent='—';
+      $('sL').max=fmt(minSize()); setVal($('sL'),fmt(minSize())); $('sLv').textContent='0米';
+      $('sW').max=fmt(minSize()); setVal($('sW'),fmt(minSize())); $('sWv').textContent='0米';
+      $('selDimL').textContent='—'; $('selDimW').textContent='—';
+      $('selArea').textContent='0';
+    }
+    scheduleSave();
+  }
+
+  function applyPG(L,W){
+    const minL=Math.max(30,maxRight()), minW=Math.max(20,maxBottom());
+    state.L=roundV(clamp(L,minL,120));
+    state.W=roundV(clamp(W,minW,80));
+    clampAll(); updateScene();
+  }
+
+  function bindDynamicInputs(){
+    [['in-L-pg','L'],['in-W-pg','W']].forEach(([id,k])=>{
+      $(id).addEventListener('change',()=>{
+        if(playLocked){ $(id).value=fmt(k==='L'?state.L:state.W); return; }  // 锁定时还原显示值，避免与真实尺寸不符
+        const v=parseFloat($(id).value);
+        if(isNaN(v)) return;
+        applyPG(k==='L'?v:state.L,k==='W'?v:state.W);
+      });
+    });
+
+    state.regions.forEach(r=>{
+      ['L','W'].forEach(k=>{
+        $('in-'+k+'-'+r.id).addEventListener('input',e=>{
+          if(r.locked) return;
+          const v=parseFloat(e.target.value);
+          if(isNaN(v)) return;
+          if(k==='L') r.w=clampSize(r,v,r.h).w;
+          else        r.h=clampSize(r,r.w,v).h;
+          placeRegion(r); syncPanel();
+        });
+      });
+    });
+    $('emptyAddBtn').addEventListener('click',addRegion);
+  }
+
+  function bindStaticInputs(){
+    $('sL').addEventListener('input',e=>{
+      const v=parseFloat(e.target.value); if(isNaN(v)) return;
+      if(state.selected==='__pg__'){if(!playLocked) applyPG(v,state.W);return;}
+      const s=selectedRegion(); if(!s||s.locked) return;
+      s.w=clampSize(s,v,s.h).w;
+      if(Math.abs(s.w-v)>EPS) e.target.value=fmt(s.w); // 触到可用空间上限时把滑块拇指拉回实际值
+      $('sLv').textContent=fmt(s.w)+'米'; placeRegion(s); syncPanel();
+    });
+    $('sW').addEventListener('input',e=>{
+      const v=parseFloat(e.target.value); if(isNaN(v)) return;
+      if(state.selected==='__pg__'){if(!playLocked) applyPG(state.L,v);return;}
+      const s=selectedRegion(); if(!s||s.locked) return;
+      s.h=clampSize(s,s.w,v).h;
+      if(Math.abs(s.h-v)>EPS) e.target.value=fmt(s.h);
+      $('sWv').textContent=fmt(s.h)+'米'; placeRegion(s); syncPanel();
+    });
+    [['pgRight','right'],['pgBottom','bottom'],['pgCorner','corner']].forEach(([id,which])=>{
+      $(id).addEventListener('pointerdown',e=>startPlayDrag(e,which,$(id)));
+    });
+    $('addBtn').addEventListener('click',addRegion);
+    $('gridSel').addEventListener('change',e=>{gridSize=parseFloat(e.target.value);updateScene();});
+    $('precSel').addEventListener('change',e=>{
+      precision=parseFloat(e.target.value);
+      realignToPrecision();
+      updateScene();
+    });
+    $('resetBtn').addEventListener('click',()=>{
+      customSeq=0; state=DEFAULTS(); precision=1; gridSize=1; fontMode='auto'; snapEnabled=true; playLocked=false;
+      $('gridSel').value='1'; $('precSel').value='1'; $('fontSel').value='auto'; updateSnapBtn();
+      try{localStorage.removeItem(STORE_KEY);}catch(e){}
+      try{window.name='';}catch(e){}
+      updateSnapBtn(); updatePgLock(); rebuildAll(); selectRegion(state.selected); updateScene();
+    });
+    window.addEventListener('pointermove',moveDrag);
+    window.addEventListener('pointerup',endDrag);
+    window.addEventListener('pointercancel',endDrag);
+    window.addEventListener('resize',updateScene);
+    $('fontSel').addEventListener('change',e=>{fontMode=e.target.value;updateScene();saveState();});
+    $('snapBtn').addEventListener('click',e=>{e.stopPropagation();snapEnabled=!snapEnabled;updateSnapBtn();saveState();});
+    $('pgLock').addEventListener('click',e=>{e.stopPropagation();playLocked=!playLocked;updatePgLock();syncPanel();saveState();});
+    $('popCustom').addEventListener('input',e=>{if(popTarget) applyRegionColor(popTarget,e.target.value);});
+    document.addEventListener('pointerdown',e=>{
+      const pop=$('colorPop');
+      if(pop.classList.contains('open')&&!pop.contains(e.target)&&!e.target.closest('.color-dot')) closeColorPop();
+    });
+    window.addEventListener('beforeunload',saveState);
+    window.addEventListener('pagehide',saveState);
+    const box=document.querySelector('.play-box');
+    if(box && window.ResizeObserver){
+      let raf=0,lastW=box.clientWidth;
+      new ResizeObserver(()=>{
+        if(Math.abs(box.clientWidth-lastW)<1) return;
+        lastW=box.clientWidth;
+        cancelAnimationFrame(raf);
+        raf=requestAnimationFrame(updateScene);
+      }).observe(box);
+    }
+  }
+
+  $('gridSel').value=String(gridSize);
+  $('precSel').value=String(precision);
+  $('fontSel').value=fontMode;
+  updateSnapBtn();
+  updatePgLock();
+  rebuildAll(); bindStaticInputs();
+  selectRegion(state.selected); updateScene();
+  requestAnimationFrame(updateScene);
+})();
+</script>
+</body>
+</html>

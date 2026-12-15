@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<!-- saved from url=(0106)https://shape-puzzle-art.app.workbuddy.host/?sharecode=ERWUAGVSKY&shareId=73d6ea2f1c4a4d7f801d02f8088032d9 -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>图形拼画 · 附页4</title>
+<style>
+  :root{--bg:#eef3f8;--card:#ffffff;--ink:#1b2b3d;--muted:#64778c;--line:#d5e1ec;
+    --primary:#1f5c8c;--primary-d:#2a72a8;--accent:#c98a2e;--blue:#5aa0d6;--soft:#e7f0f8;--radius:16px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(135deg,#e9f0f7 0%,#f7fafc 100%);background-attachment:fixed;
+    color:var(--ink);min-height:100vh;display:flex;justify-content:center}
+  .app{width:100%;max-width:880px;padding:8px 12px 10px;display:flex;flex-direction:column;gap:6px}
+  body.big .app{max-width:1100px}
+  /* 大屏模式：画布加高，画板与素材区同步放大，投影时图形才够大 */
+  body.big .canvasbox{height:clamp(320px,50vh,520px)}
+  header{text-align:left;position:relative;flex:none}
+  h1{margin:2px 0 0;font-size:22px;font-weight:800;letter-spacing:4px;color:var(--primary);
+    text-shadow:0 1px 0 rgba(255,255,255,.8)}
+  .sub{color:var(--muted);font-size:12px;letter-spacing:1px}
+  .hdbtns{position:absolute;right:0;top:2px;display:flex;gap:6px}
+  .hdbtns button{border:1px solid var(--line);background:var(--card);color:var(--muted);
+    border-radius:9px;padding:6px 11px;font-size:12px;cursor:pointer}
+  .modes{display:flex;gap:8px;flex:none}
+  .modes button{flex:1;padding:9px 0;border:1px solid var(--line);border-radius:11px;
+    background:var(--card);color:var(--ink);font-size:16px;font-weight:600;cursor:pointer}
+  .modes button.on{background:linear-gradient(135deg,var(--primary),var(--primary-d));
+    border-color:var(--primary);color:#fff;box-shadow:0 3px 8px rgba(31,92,140,.28)}
+  .scenetabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;flex:none}
+  .scenetabs button{min-width:88px;padding:8px 16px;border:1px solid var(--line);
+    background:var(--card);border-radius:20px;font-size:14px;color:var(--ink);cursor:pointer}
+  .scenetabs button.on{background:var(--soft);border-color:var(--primary);color:var(--primary);font-weight:700}
+  .bar{display:flex;gap:10px;align-items:center;flex:none;background:var(--card);
+    border:1px solid var(--line);border-radius:11px;padding:8px 12px;
+    box-shadow:0 2px 8px rgba(27,43,61,.05)}
+  .barinfo{flex:0 0 auto;font-size:14px;color:var(--muted);white-space:nowrap}
+  .barinfo b{color:var(--primary);font-size:16px}
+  .bar .hint{border-left:1px solid var(--line);padding-left:10px}
+  .canvasbox{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 4px 18px rgba(27,43,61,.07);
+    overflow:hidden;position:relative;width:100%;flex:none;height:clamp(230px,38vh,380px)}
+  .stage{width:560px;height:380px;position:absolute;transform-origin:top left;
+    background-image:radial-gradient(#c2d2e2 1px,transparent 1px);background-size:20px 20px}
+  .piece{position:absolute;touch-action:none;cursor:grab}
+  .piece.locked{cursor:default}
+  .ghost{position:absolute;pointer-events:none}
+  .ghost.hi{opacity:1}
+  .rotHandle{position:absolute;width:28px;height:28px;border-radius:50%;background:var(--primary);
+    border:3px solid #fff;box-shadow:0 2px 8px rgba(27,43,61,.3);cursor:grab;touch-action:none;
+    transform:translate(-50%,-50%);z-index:6}
+  .rotHandle:after{content:"↻";position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);
+    color:#fff;font-size:16px;font-weight:700;line-height:1}
+  .palette{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;flex:none;
+    box-shadow:0 3px 12px rgba(27,43,61,.05)}
+  .palette h3{display:none}
+  /* 附页4：每色一行8片，三行24片。每片按真实尺寸显示，与画板同一比例，不缩小 */
+  .palrow{display:grid;grid-template-columns:repeat(8,max-content);gap:2px;justify-content:center}
+  .palsrc{display:flex;align-items:center;justify-content:center;flex:none;
+    border:1px solid var(--line);border-radius:6px;cursor:grab;touch-action:none;position:relative;background:#fff}
+  .palsrc svg{max-width:none;max-height:none}
+  .palsrc.used{opacity:.28;cursor:not-allowed;filter:grayscale(.85)}
+  .palette.drop{background:var(--soft);border:2px solid var(--primary)}
+  .tools{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+  .tools button{flex:1;min-width:82px;padding:10px 6px;border:1px solid var(--line);
+    background:var(--card);border-radius:10px;font-size:14px;color:var(--ink);cursor:pointer;
+    box-shadow:0 2px 5px rgba(27,43,61,.05)}
+  .tools button.primary{background:linear-gradient(135deg,var(--accent),#dc9f3e);
+    border-color:var(--accent);color:#fff;font-weight:700}
+  .rotbar{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:10px;
+    padding:8px 12px;font-size:13px;flex-wrap:wrap;flex:none}
+  .rotbar input[type=range]{flex:1;min-width:100px;accent-color:var(--primary)}
+  .rotbar button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 11px;font-size:13px;cursor:pointer}
+  .rotval{min-width:42px;text-align:center;font-weight:700;color:var(--primary)}
+  .hint{font-size:12px;color:var(--muted);text-align:right;line-height:1.45;flex:1 1 auto;
+    min-width:0;padding:0;margin:0}
+  .hint b{color:var(--primary)}
+  .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);opacity:0;
+    background:rgba(27,43,61,.95);color:#fff;padding:14px 24px;border-radius:14px;font-size:16px;
+    max-width:86%;text-align:center;transition:.2s;pointer-events:none;z-index:80}
+  .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .modal{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(16,31,46,.55);
+    display:flex;align-items:center;justify-content:center;z-index:90;padding:16px}
+  .mcard{background:var(--card);border-radius:20px;padding:22px;width:100%;max-width:400px;
+    text-align:center;max-height:84vh;overflow:auto;box-shadow:0 12px 40px rgba(16,31,46,.3)}
+  .mcard h2{margin:0 0 10px;font-size:22px;color:var(--primary)}
+  .mcard p{margin:0 0 14px;font-size:14px;color:var(--muted);line-height:1.7;text-align:left}
+  .mbtn{border:none;background:linear-gradient(135deg,var(--primary),var(--primary-d));color:#fff;
+    border-radius:12px;padding:12px 26px;font-size:16px;margin:5px;cursor:pointer;
+    box-shadow:0 3px 8px rgba(31,92,140,.28)}
+  .mbtn.ghost{background:var(--soft);color:var(--primary);box-shadow:none}
+  .work{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:11px;padding:10px;margin:6px 0}
+  .work span{flex:1;font-size:14px;text-align:left}
+  .work button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
+  .confetti{position:fixed;top:-14px;width:9px;height:14px;z-index:100;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+  /* 大屏模式：整体字体与按钮同步放大，投影更清晰 */
+  body.big h1{font-size:40px;letter-spacing:6px}body.big .sub{font-size:16px}
+  body.big .hdbtns button{font-size:15px;padding:9px 14px}
+  body.big .modes button{font-size:21px;padding:13px 0}
+  body.big .scenetabs button{font-size:18px;min-width:108px;padding:11px 20px}
+  body.big .bar{font-size:18px;padding:12px 16px}body.big .barinfo{font-size:18px}body.big .barinfo b{font-size:21px}
+  body.big .tools button{font-size:18px;min-width:100px;padding:13px 8px}
+  body.big .rotbar{font-size:16px;padding:10px 14px}body.big .rotbar button{font-size:16px;padding:8px 14px}
+  body.big .hint{font-size:16px}
+  body.big .mcard h2{font-size:28px}body.big .mcard p{font-size:17px}
+  body.big .mbtn{font-size:20px;padding:16px 34px}
+  /* 竖屏（手机）布局：素材按附页4排成每色2行×4片，压紧间距，一屏可操作 */
+  body.portrait .app{gap:5px;padding:5px 8px 8px}
+  /* 竖屏头部：左侧标题放大并保留副标题，右侧按钮同一行靠右 */
+  body.portrait header{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;
+    align-items:center;column-gap:6px;row-gap:0;text-align:left}
+  body.portrait h1{grid-column:1;grid-row:1;font-size:26px;letter-spacing:2px;margin:0;
+    white-space:nowrap;line-height:1.15}
+  body.portrait .sub{grid-column:1;grid-row:2;display:block;font-size:11px;letter-spacing:0;line-height:1.3}
+  body.portrait .hdbtns{grid-column:2;grid-row:1/3;position:static;justify-content:flex-end;
+    gap:4px;align-self:center}
+  body.portrait .hdbtns button{padding:5px 8px;font-size:12px;white-space:nowrap}
+  body.portrait .modes button{padding:8px 0;font-size:15px}
+  body.portrait .scenetabs button{min-width:72px;padding:6px 12px;font-size:13px}
+  body.portrait .bar{padding:7px 10px}body.portrait .barinfo{font-size:13px}
+  body.portrait .canvasbox{height:clamp(180px,30vh,300px)}
+  body.portrait .stage{background-image:radial-gradient(#c2d2e2 1px,transparent 1px);background-size:20px 20px}
+  body.portrait .palrow{grid-template-columns:repeat(4,max-content);gap:2px}
+  body.portrait .tools button{padding:8px 3px;font-size:13px;min-width:64px}
+  body.portrait .hint{font-size:11px;line-height:1.4}
+  /* 大屏＋竖屏（手机/平板点“大屏”）：优先级高于竖屏规则，字号与按钮整体放大 */
+  body.big.portrait .app{gap:7px;padding:7px 10px 10px}
+  body.big.portrait h1{font-size:30px;letter-spacing:3px}
+  body.big.portrait .sub{font-size:14px}
+  body.big.portrait .hdbtns button{font-size:13px;padding:7px 10px}
+  body.big.portrait .modes button{font-size:18px;padding:11px 0}
+  body.big.portrait .scenetabs button{font-size:15px;min-width:88px;padding:9px 14px}
+  body.big.portrait .bar{padding:10px 12px}
+  body.big.portrait .barinfo{font-size:16px}body.big.portrait .barinfo b{font-size:19px}
+  body.big.portrait .hint{font-size:14px;line-height:1.5}
+  body.big.portrait .canvasbox{height:clamp(280px,44vh,460px)}
+  body.big.portrait .tools button{font-size:16px;padding:12px 5px;min-width:82px}
+  body.big.portrait .rotbar{font-size:15px;padding:9px 12px}
+  body.big.portrait .rotbar button{font-size:15px;padding:7px 12px}
+  /* 平板宽度进一步放大，便于上手操作 */
+  @media(min-width:600px){
+    body.big.portrait h1{font-size:38px}
+    body.big.portrait .sub{font-size:17px}
+    body.big.portrait .hdbtns button{font-size:15px;padding:9px 13px}
+    body.big.portrait .modes button{font-size:21px;padding:13px 0}
+    body.big.portrait .scenetabs button{font-size:18px;min-width:104px;padding:11px 18px}
+    body.big.portrait .barinfo{font-size:18px}body.big.portrait .barinfo b{font-size:21px}
+    body.big.portrait .hint{font-size:16px}
+    body.big.portrait .tools button{font-size:18px;padding:14px 6px;min-width:96px}
+  }
+  @media(max-width:400px){.hdbtns button{font-size:11px;padding:5px 8px}}
+</style>
+</head>
+<body class="">
+<div class="app">
+  <header>
+    <div class="hdbtns">
+      <button id="soundBtn" onclick="toggleSound()">声音:开</button>
+      <button id="bigBtn" onclick="toggleBig()">大屏</button>
+      <button class="orientbtn" id="orientBtn" onclick="toggleOrient()">竖屏</button>
+      <button onclick="showRules()">规则</button>
+    </div>
+    <h1>图形拼画</h1>
+    <div class="sub">用附页4的图形拼一幅画</div>
+  </header>
+
+  <div class="modes" id="modes">
+    <button data-m="demo" class="on">课堂演示</button>
+    <button data-m="free" class="">自由创作</button>
+  </div>
+
+  <div class="scenetabs" id="scenetabs"><button data-sc="0" class="on">小房子</button><button data-sc="1" class="">小鱼</button><button data-sc="2" class="">花园</button></div>
+
+  <div class="bar"><div class="barinfo" id="barinfo">照着拼 <b>小房子</b> · 已拼好 <b>0</b>/4</div>
+    <div class="hint" id="hint">画面里是<b>浅色范例</b>，从下面把对应的图形一片片拖进去，方向差不多就会贴住。</div></div>
+
+  <div class="canvasbox" id="canvasbox"><div class="stage" id="stage" style="transform: scale(0.892105); left: 79.2105px; top: 0px;"><div class="ghost" style="position: absolute; width: 90px; height: 90px; left: 235px; top: 193px; transform: rotate(0deg); transform-origin: center center;"><svg viewBox="0 0 90 90" width="90" height="90" style="display:block;overflow:visible"><path d="M0,0 L90,0 L90,90 L0,90 Z" fill="#FABB57" fill-opacity="0.32" stroke="#FABB57" stroke-width="2"></path></svg></div><div class="ghost" style="position: absolute; width: 105px; height: 92px; left: 227.5px; top: 100px; transform: rotate(180deg); transform-origin: center center;"><svg viewBox="0 0 105 92" width="105" height="92" style="display:block;overflow:visible"><path d="M0,0 L105,0 L52.5,92 Z" fill="#F8B3D3" fill-opacity="0.32" stroke="#F8B3D3" stroke-width="2"></path></svg></div><div class="ghost" style="position: absolute; width: 46px; height: 46px; left: 257px; top: 233px; transform: rotate(0deg); transform-origin: center center;"><svg viewBox="0 0 46 46" width="46" height="46" style="display:block;overflow:visible"><path d="M0,0 L46,0 L46,46 L0,46 Z" fill="#9CDAFB" fill-opacity="0.32" stroke="#9CDAFB" stroke-width="2"></path></svg></div><div class="ghost" style="position: absolute; width: 97px; height: 44px; left: 231.5px; top: 284px; transform: rotate(0deg); transform-origin: center center;"><svg viewBox="0 0 97 44" width="97" height="44" style="display:block;overflow:visible"><path d="M0,0 L97,0 L97,44 L0,44 Z" fill="#F8B3D3" fill-opacity="0.32" stroke="#F8B3D3" stroke-width="2"></path></svg></div></div></div>
+
+  <div class="palette">
+    <h3 id="palTitle"></h3>
+    <div class="palrow" id="palrow"><div class="palsrc" data-shape="triBig" data-color="pink" title="粉色 大三角" style="width: 100px; height: 88px;"><svg viewBox="0 0 105 92" width="94" height="82" style="display:block;pointer-events:none"><path d="M0,0 L105,0 L52.5,92 Z" fill="#F8B3D3"></path></svg></div><div class="palsrc" data-shape="rectBig" data-color="pink" title="粉色 大长方形" style="width: 109px; height: 68px;"><svg viewBox="0 0 115 69" width="103" height="62" style="display:block;pointer-events:none"><path d="M0,0 L115,0 L115,69 L0,69 Z" fill="#F8B3D3"></path></svg></div><div class="palsrc" data-shape="sqSmall" data-color="pink" title="粉色 小正方形" style="width: 47px; height: 47px;"><svg viewBox="0 0 46 46" width="41" height="41" style="display:block;pointer-events:none"><path d="M0,0 L46,0 L46,46 L0,46 Z" fill="#F8B3D3"></path></svg></div><div class="palsrc" data-shape="circBig" data-color="pink" title="粉色 大圆" style="width: 85px; height: 85px;"><svg viewBox="0 0 88 88" width="79" height="79" style="display:block;pointer-events:none"><circle cx="44" cy="44" r="44" fill="#F8B3D3"></circle></svg></div><div class="palsrc" data-shape="triSmall" data-color="pink" title="粉色 小三角" style="width: 68px; height: 68px;"><svg viewBox="0 0 70 70" width="62" height="62" style="display:block;pointer-events:none"><path d="M0,70 L70,70 L70,0 Z" fill="#F8B3D3"></path></svg></div><div class="palsrc" data-shape="rectMid" data-color="pink" title="粉色 中长方形" style="width: 93px; height: 45px;"><svg viewBox="0 0 97 44" width="87" height="39" style="display:block;pointer-events:none"><path d="M0,0 L97,0 L97,44 L0,44 Z" fill="#F8B3D3"></path></svg></div><div class="palsrc" data-shape="sqBig" data-color="pink" title="粉色 大正方形" style="width: 86px; height: 86px;"><svg viewBox="0 0 90 90" width="80" height="80" style="display:block;pointer-events:none"><path d="M0,0 L90,0 L90,90 L0,90 Z" fill="#F8B3D3"></path></svg></div><div class="palsrc" data-shape="circSmall" data-color="pink" title="粉色 小圆" style="width: 47px; height: 47px;"><svg viewBox="0 0 46 46" width="41" height="41" style="display:block;pointer-events:none"><circle cx="23" cy="23" r="23" fill="#F8B3D3"></circle></svg></div><div class="palsrc" data-shape="triBig" data-color="orange" title="橙色 大三角" style="width: 100px; height: 88px;"><svg viewBox="0 0 105 92" width="94" height="82" style="display:block;pointer-events:none"><path d="M0,0 L105,0 L52.5,92 Z" fill="#FABB57"></path></svg></div><div class="palsrc" data-shape="rectBig" data-color="orange" title="橙色 大长方形" style="width: 109px; height: 68px;"><svg viewBox="0 0 115 69" width="103" height="62" style="display:block;pointer-events:none"><path d="M0,0 L115,0 L115,69 L0,69 Z" fill="#FABB57"></path></svg></div><div class="palsrc" data-shape="sqSmall" data-color="orange" title="橙色 小正方形" style="width: 47px; height: 47px;"><svg viewBox="0 0 46 46" width="41" height="41" style="display:block;pointer-events:none"><path d="M0,0 L46,0 L46,46 L0,46 Z" fill="#FABB57"></path></svg></div><div class="palsrc" data-shape="circBig" data-color="orange" title="橙色 大圆" style="width: 85px; height: 85px;"><svg viewBox="0 0 88 88" width="79" height="79" style="display:block;pointer-events:none"><circle cx="44" cy="44" r="44" fill="#FABB57"></circle></svg></div><div class="palsrc" data-shape="triSmall" data-color="orange" title="橙色 小三角" style="width: 68px; height: 68px;"><svg viewBox="0 0 70 70" width="62" height="62" style="display:block;pointer-events:none"><path d="M0,70 L70,70 L70,0 Z" fill="#FABB57"></path></svg></div><div class="palsrc" data-shape="rectMid" data-color="orange" title="橙色 中长方形" style="width: 93px; height: 45px;"><svg viewBox="0 0 97 44" width="87" height="39" style="display:block;pointer-events:none"><path d="M0,0 L97,0 L97,44 L0,44 Z" fill="#FABB57"></path></svg></div><div class="palsrc" data-shape="sqBig" data-color="orange" title="橙色 大正方形" style="width: 86px; height: 86px;"><svg viewBox="0 0 90 90" width="80" height="80" style="display:block;pointer-events:none"><path d="M0,0 L90,0 L90,90 L0,90 Z" fill="#FABB57"></path></svg></div><div class="palsrc" data-shape="circSmall" data-color="orange" title="橙色 小圆" style="width: 47px; height: 47px;"><svg viewBox="0 0 46 46" width="41" height="41" style="display:block;pointer-events:none"><circle cx="23" cy="23" r="23" fill="#FABB57"></circle></svg></div><div class="palsrc" data-shape="triBig" data-color="blue" title="蓝色 大三角" style="width: 100px; height: 88px;"><svg viewBox="0 0 105 92" width="94" height="82" style="display:block;pointer-events:none"><path d="M0,0 L105,0 L52.5,92 Z" fill="#9CDAFB"></path></svg></div><div class="palsrc" data-shape="rectBig" data-color="blue" title="蓝色 大长方形" style="width: 109px; height: 68px;"><svg viewBox="0 0 115 69" width="103" height="62" style="display:block;pointer-events:none"><path d="M0,0 L115,0 L115,69 L0,69 Z" fill="#9CDAFB"></path></svg></div><div class="palsrc" data-shape="sqSmall" data-color="blue" title="蓝色 小正方形" style="width: 47px; height: 47px;"><svg viewBox="0 0 46 46" width="41" height="41" style="display:block;pointer-events:none"><path d="M0,0 L46,0 L46,46 L0,46 Z" fill="#9CDAFB"></path></svg></div><div class="palsrc" data-shape="circBig" data-color="blue" title="蓝色 大圆" style="width: 85px; height: 85px;"><svg viewBox="0 0 88 88" width="79" height="79" style="display:block;pointer-events:none"><circle cx="44" cy="44" r="44" fill="#9CDAFB"></circle></svg></div><div class="palsrc" data-shape="triSmall" data-color="blue" title="蓝色 小三角" style="width: 68px; height: 68px;"><svg viewBox="0 0 70 70" width="62" height="62" style="display:block;pointer-events:none"><path d="M0,70 L70,70 L70,0 Z" fill="#9CDAFB"></path></svg></div><div class="palsrc" data-shape="rectMid" data-color="blue" title="蓝色 中长方形" style="width: 93px; height: 45px;"><svg viewBox="0 0 97 44" width="87" height="39" style="display:block;pointer-events:none"><path d="M0,0 L97,0 L97,44 L0,44 Z" fill="#9CDAFB"></path></svg></div><div class="palsrc" data-shape="sqBig" data-color="blue" title="蓝色 大正方形" style="width: 86px; height: 86px;"><svg viewBox="0 0 90 90" width="80" height="80" style="display:block;pointer-events:none"><path d="M0,0 L90,0 L90,90 L0,90 Z" fill="#9CDAFB"></path></svg></div><div class="palsrc" data-shape="circSmall" data-color="blue" title="蓝色 小圆" style="width: 47px; height: 47px;"><svg viewBox="0 0 46 46" width="41" height="41" style="display:block;pointer-events:none"><circle cx="23" cy="23" r="23" fill="#9CDAFB"></circle></svg></div></div>
+  </div>
+
+  <div class="tools" id="tools"><button onclick="hintDemo()">提示</button><button onclick="rotateSel(-45)">↺ 左转</button><button onclick="rotateSel(45)">↻ 右转</button><button onclick="resetScene()">重来</button></div>
+
+  <div class="rotbar" id="rotbar" hidden="">
+    <span>自由旋转</span>
+    <button onclick="rotateSel(-15)">−15°</button>
+    <input type="range" id="rotRange" min="0" max="359" value="0" onpointerdown="beginRot()" oninput="setSelRotation(this.value)" onpointerup="endRot()" onchange="endRot()">
+    <button onclick="rotateSel(15)">+15°</button>
+    <span class="rotval" id="rotVal">215°</span>
+    <button onclick="resetRotation()">归零</button>
+  </div>
+
+</div>
+<div class="toast" id="toast">先点一个图形</div>
+
+<script>
+var KEY="tuxing-pinhu-v3", W=560, H=380;
+
+/* 附页4：每色8片，尺寸/形状/颜色全部按教材原图实测，不自由发挥
+   上排4片：大倒三角 / 大长方形 / 小正方形 / 大圆
+   下排4片：小直角三角形 / 中长方形 / 大正方形 / 小圆 */
+var SHAPES={
+  triBig:{w:105,h:92,name:"大三角",path:"M0,0 L105,0 L52.5,92 Z"},
+  rectBig:{w:115,h:69,name:"大长方形",path:"M0,0 L115,0 L115,69 L0,69 Z"},
+  sqSmall:{w:46,h:46,name:"小正方形",path:"M0,0 L46,0 L46,46 L0,46 Z"},
+  circBig:{w:88,h:88,name:"大圆",circle:1},
+  triSmall:{w:70,h:70,name:"小三角",path:"M0,70 L70,70 L70,0 Z"},
+  rectMid:{w:97,h:44,name:"中长方形",path:"M0,0 L97,0 L97,44 L0,44 Z"},
+  sqBig:{w:90,h:90,name:"大正方形",path:"M0,0 L90,0 L90,90 L0,90 Z"},
+  circSmall:{w:46,h:46,name:"小圆",circle:1}
+};
+var SHAPE_ORDER=["triBig","rectBig","sqSmall","circBig","triSmall","rectMid","sqBig","circSmall"];
+var COLORS={pink:"#F8B3D3",orange:"#FABB57",blue:"#9CDAFB"};
+var COLORNAME={pink:"粉",orange:"橙",blue:"蓝"};
+var COLOR_ORDER=["pink","orange","blue"];
+
+/* 三个范例：浅色轮廓，逐个把素材拖进去 */
+var SCENES=[
+  {name:"小房子",items:[
+    {shape:"sqBig",color:"orange",x:280,y:238,rot:0},
+    {shape:"triBig",color:"pink",x:280,y:146,rot:180},
+    {shape:"sqSmall",color:"blue",x:280,y:256,rot:0},
+    {shape:"rectMid",color:"pink",x:280,y:306,rot:0}
+  ]},
+  {name:"小鱼",items:[
+    {shape:"circBig",color:"blue",x:265,y:192,rot:0},
+    {shape:"triBig",color:"orange",x:333,y:192,rot:90},
+    {shape:"triSmall",color:"pink",x:265,y:138,rot:0},
+    {shape:"circSmall",color:"pink",x:241,y:176,rot:0}
+  ]},
+  {name:"花园",items:[
+    {shape:"rectBig",color:"blue",x:280,y:330,rot:0},
+    {shape:"triBig",color:"pink",x:180,y:200,rot:180},
+    {shape:"rectMid",color:"orange",x:180,y:262,rot:90},
+    {shape:"triBig",color:"orange",x:380,y:200,rot:180},
+    {shape:"rectMid",color:"pink",x:380,y:262,rot:90},
+    {shape:"circBig",color:"orange",x:470,y:100,rot:0}
+  ]}
+];
+
+var S={mode:"demo",scene:0,demoItems:[],freeItems:[],demoHist:[],freeHist:[],
+  sel:null,hintIdx:-1,works:[],sound:true,big:false,orient:"landscape",scale:1};
+var uid=1,press=null,toastTimer=null,actx=null,rotBefore=null;
+var orientManual=false; /* 手动横/竖屏标记：仅当前页面有效，刷新后清空并重新判断 */
+
+function $(id){return document.getElementById(id);}
+function items(){return S.mode==="demo"?S.demoItems:S.freeItems;}
+function setItems(a){if(S.mode==="demo")S.demoItems=a;else S.freeItems=a;}
+function hist(){return S.mode==="demo"?S.demoHist:S.freeHist;}
+function cloneItems(a){return a.map(function(x){return {id:x.id,shape:x.shape,color:x.color,x:x.x,
+  y:x.y,rot:x.rot,locked:!!x.locked,ti:x.ti};});}
+function dedupe(a){var seen={},out=[];a.forEach(function(x){var k=x.shape+"|"+x.color;
+  if(seen[k])return;seen[k]=1;out.push(x);});return out;}
+
+/* 手机设备识别：用于进入页面时自动切到竖屏布局 */
+function isPhone(){
+  var ua=navigator.userAgent||"";
+  return /Android|iPhone|iPod|Mobile|Windows Phone/i.test(ua)||
+         (window.innerWidth<680&&("ontouchstart" in window));
+}
+function load(){
+  try{
+    var s=JSON.parse(localStorage.getItem(KEY));
+    if(s){
+      if(typeof s.sound==="boolean")S.sound=s.sound;
+      S.big=!!s.big;
+      if(s.orient==="portrait"||s.orient==="landscape")S.orient=s.orient;
+      if(Array.isArray(s.works))S.works=s.works;
+      if(s.demoItems)S.demoItems=dedupe(cloneItems(s.demoItems));
+      if(s.freeItems)S.freeItems=dedupe(cloneItems(s.freeItems));
+      if(typeof s.scene==="number")S.scene=Math.min(SCENES.length-1,Math.max(0,s.scene));
+      S.demoItems.concat(S.freeItems).forEach(function(x){if(x.id>=uid)uid=x.id+1;});
+    }
+  }catch(e){}
+  /* 手机进入时自动竖屏；手动标记只在当前页面有效，刷新后自动重新判断 */
+  if(isPhone()&&!orientManual)S.orient="portrait";
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify({sound:S.sound,big:S.big,orient:S.orient,works:S.works,
+    demoItems:S.demoItems,freeItems:S.freeItems,scene:S.scene}));}catch(e){}
+}
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},1500);
+}
+function ding(){
+  if(!S.sound)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    var o=actx.createOscillator(),g=actx.createGain();
+    o.type="sine";o.frequency.value=880;g.gain.value=.09;
+    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.16);
+  }catch(e){}
+}
+function speak(text){
+  if(!S.sound||!("speechSynthesis" in window))return;
+  try{
+    window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);u.lang="zh-CN";u.rate=.85;u.pitch=1.1;
+    var vs=window.speechSynthesis.getVoices();
+    for(var i=0;i<vs.length;i++){if(/zh|cmn/i.test(vs[i].lang)){u.voice=vs[i];break;}}
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+function confetti(){
+  var cols=["#1f5c8c","#c98a2e","#5aa0d6","#2c7a5b","#7a5fae"];
+  for(var i=0;i<36;i++){
+    var d=document.createElement("div");d.className="confetti";
+    d.style.left=(Math.random()*96)+"vw";d.style.background=cols[i%cols.length];
+    d.style.animationDuration=(1.4+Math.random()*1.2)+"s";
+    d.style.animationDelay=(Math.random()*.4)+"s";
+    document.body.appendChild(d);
+    (function(el){setTimeout(function(){el.remove();},3000);})(d);
+  }
+}
+function angDiff(a,b){var d=Math.abs(((a-b)%360+360)%360);return Math.min(d,360-d);}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+
+/* 用内嵌 SVG 精确绘制附页4的形状
+   uni=统一比例（素材区/拖拽幽灵用，必须与画板 S.scale 一致，保证"拿起多大放下多大"）；
+   不带则用原尺寸（画板内部坐标，画板整体再按 S.scale 缩放） */
+function svgFor(shape,color,maxSize,uni){
+  var s=SHAPES[shape],c=COLORS[color];
+  var sc=uni?uni:(maxSize?Math.min(1,maxSize/Math.max(s.w,s.h)):1);
+  var w=Math.round(s.w*sc),h=Math.round(s.h*sc);
+  var inner=s.circle?
+    '<circle cx="'+(s.w/2)+'" cy="'+(s.h/2)+'" r="'+(s.w/2)+'" fill="'+c+'"/>':
+    '<path d="'+s.path+'" fill="'+c+'"/>';
+  return '<svg viewBox="0 0 '+s.w+' '+s.h+'" width="'+w+'" height="'+h+'" style="display:block;pointer-events:none">'+inner+'</svg>';
+}
+function ghostFor(shape,color,hi){
+  var s=SHAPES[shape],c=COLORS[color];
+  /* 浅色范例：淡色实填 + 清晰实线轮廓，边缘不虚化 */
+  var st='fill="'+c+'" fill-opacity="'+(hi?0.65:0.32)+'" stroke="'+c+'" stroke-width="2"';
+  var inner=s.circle?
+    '<circle cx="'+(s.w/2)+'" cy="'+(s.h/2)+'" r="'+(s.w/2)+'" '+st+'/>':
+    '<path d="'+s.path+'" '+st+'/>';
+  return '<svg viewBox="0 0 '+s.w+' '+s.h+'" width="'+s.w+'" height="'+s.h+'" style="display:block;overflow:visible">'+inner+'</svg>';
+}
+function makePiece(shape,color,x,y,rot,id){
+  var s=SHAPES[shape],d=document.createElement("div");
+  d.className="piece";
+  d.style.cssText="position:absolute;width:"+s.w+"px;height:"+s.h+"px;left:"+(x-s.w/2)+
+    "px;top:"+(y-s.h/2)+"px;transform:rotate("+rot+"deg);transform-origin:center";
+  d.dataset.id=id;d.dataset.label=s.name;
+  d.innerHTML=svgFor(shape,color);
+  return d;
+}
+function makeGhost(shape,color,x,y,rot,hi){
+  var s=SHAPES[shape],d=document.createElement("div");
+  d.className="ghost"+(hi?" hi":"");
+  d.style.cssText="position:absolute;width:"+s.w+"px;height:"+s.h+"px;left:"+(x-s.w/2)+
+    "px;top:"+(y-s.h/2)+"px;transform:rotate("+rot+"deg);transform-origin:center";
+  d.innerHTML=ghostFor(shape,color,hi);
+  return d;
+}
+function fitStage(){
+  var box=$("canvasbox"),bw=box.clientWidth,bh=box.clientHeight;
+  if(bw<10||bh<10)return;
+  S.scale=Math.min(bw/W,bh/H);
+  var st=$("stage");
+  st.style.transform="scale("+S.scale+")";
+  st.style.left=((bw-W*S.scale)/2)+"px";
+  st.style.top=((bh-H*S.scale)/2)+"px";
+}
+function render(){
+  [].forEach.call($("modes").children,function(b){b.classList.toggle("on",b.dataset.m===S.mode);});
+  $("scenetabs").hidden=S.mode!=="demo";
+  if(S.mode==="demo"){
+    $("scenetabs").innerHTML=SCENES.map(function(sc,i){
+      return '<button data-sc="'+i+'" class="'+(i===S.scene?"on":"")+'">'+sc.name+"</button>";
+    }).join("");
+  }
+  fitStage();
+  renderBar();renderStage();renderPalette();renderTools();
+  var selIt=items().filter(function(x){return x.id===S.sel;})[0];
+  var rb=$("rotbar");rb.hidden=!selIt||!!selIt.locked;
+  if(selIt&&!selIt.locked){
+    var rv=Math.round(selIt.rot);$("rotRange").value=rv;$("rotVal").textContent=rv+"°";
+  }
+}
+function renderBar(){
+  if(S.mode==="demo"){
+    var list=SCENES[S.scene].items;
+    var done=items().filter(function(it){return it.locked;}).length;
+    $("barinfo").innerHTML="照着拼 <b>"+SCENES[S.scene].name+"</b> · 已拼好 <b>"+done+"</b>/"+list.length;
+    $("hint").innerHTML="画面里是<b>浅色范例</b>，从下面把对应的图形一片片拖进去，方向差不多就会贴住。";
+  }else{
+    $("barinfo").innerHTML="自由创作 · 已用 <b>"+items().length+"</b>/24 片";
+    $("hint").innerHTML="每片只有1片，用掉会变灰。选中后拖粉色圆把可<b>任意旋转</b>；<b>拖回素材区</b>取消单片，<b>一键删除</b>清空整幅画（可撤销）。";
+  }
+}
+function renderStage(){
+  var stg=$("stage");stg.innerHTML="";
+  /* 已放置图形按范例层级(ti)叠放：先定义的在下、后定义的在上（门在房身之上）；
+     正在拖动的图形放到最上层 */
+  var ordered=items().slice().sort(function(a,b){
+    return (a.locked?a.ti:1000)-(b.locked?b.ti:1000);
+  });
+  ordered.forEach(function(it){
+    var d=makePiece(it.shape,it.color,it.x,it.y,it.rot,it.id);
+    if(it.id===S.sel)d.classList.add("sel");
+    if(it.locked)d.classList.add("locked");
+    if(press&&press.type==="piece"&&press.id===it.id&&press.returning)d.style.opacity=".22";
+    stg.appendChild(d);
+  });
+  /* 未完成的浅色范例浮在上层，保证被大图形盖住的目标（如房门）始终看得见 */
+  if(S.mode==="demo"){
+    SCENES[S.scene].items.forEach(function(t,i){
+      if(items().some(function(x){return x.locked&&x.ti===i;}))return;
+      stg.appendChild(makeGhost(t.shape,t.color,t.x,t.y,t.rot,i===S.hintIdx));
+    });
+  }
+  /* 旋转把手放最上层 */
+  items().forEach(function(it){
+    if(it.id===S.sel&&!it.locked){
+      var sp=SHAPES[it.shape],rad=it.rot*Math.PI/180,dist=Math.max(sp.w,sp.h)/2+20;
+      var h=document.createElement("div");h.className="rotHandle";h.dataset.id=it.id;
+      h.style.left=(it.x+Math.sin(rad)*dist)+"px";
+      h.style.top=(it.y-Math.cos(rad)*dist)+"px";
+      h.title="拖动这里自由旋转";stg.appendChild(h);
+    }
+  });
+}
+function usedCount(shape,color){
+  return items().filter(function(x){return x.shape===shape&&x.color===color;}).length;
+}
+function renderPalette(){
+  var row=$("palrow");row.innerHTML="";
+  /* 和教材附页4一致：粉→橙→蓝，每色一行8片，纯图形无文字。
+     格子宽高按图形"真实尺寸 × 画板比例"设置，大小差异和画板完全一致，不额外缩小 */
+  var sc=S.scale;
+  COLOR_ORDER.forEach(function(c){
+    SHAPE_ORDER.forEach(function(shape){
+      var s=SHAPES[shape];
+      var used=usedCount(shape,c)>0;
+      var cell=document.createElement("div");cell.className="palsrc"+(used?" used":"");
+      cell.dataset.shape=shape;cell.dataset.color=c;
+      cell.title=COLORNAME[c]+"色 "+SHAPES[shape].name+(used?"（已用完）":"");
+      cell.style.width=Math.round(s.w*sc+6)+"px";
+      cell.style.height=Math.round(s.h*sc+6)+"px";
+      cell.innerHTML=svgFor(shape,c,0,sc);
+      row.appendChild(cell);
+    });
+  });
+  $("palTitle").textContent="";
+}
+function renderTools(){
+  var h="";
+  if(S.mode==="demo"){
+    h='<button onclick="hintDemo()">提示</button>'+
+      '<button onclick="rotateSel(-45)">↺ 左转</button>'+
+      '<button onclick="rotateSel(45)">↻ 右转</button>'+
+      '<button onclick="resetScene()">重来</button>';
+    var list=SCENES[S.scene].items;
+    if(items().filter(function(it){return it.locked;}).length>=list.length){
+      h+='<button class="primary" onclick="setMode(\'free\')">去自由创作</button>';
+    }
+  }else{
+    h='<button onclick="undo()">↶ 撤销</button>'+
+      '<button onclick="rotateSel(-45)">↺ 左转</button>'+
+      '<button onclick="rotateSel(45)">↻ 右转</button>'+
+      '<button onclick="clearAll()">一键删除</button>'+
+      '<button onclick="autoArrange()">排整齐</button>'+
+      '<button onclick="openSave()">保存</button>'+
+      '<button onclick="openWorks()">作品集</button>'+
+      '<button onclick="exportPNG()">导出图片</button>';
+  }
+  $("tools").innerHTML=h;
+}
+function setMode(m){
+  if(S.mode===m)return;
+  S.mode=m;S.sel=null;S.hintIdx=-1;render();
+  if("speechSynthesis" in window&&S.sound){
+    speak(m==="demo"?"照着浅色范例，用附页4的图形拼一拼":"自由创作，想拼什么就拼什么");
+  }
+}
+function setScene(i){S.scene=i;S.demoItems=[];S.demoHist=[];S.sel=null;S.hintIdx=-1;save();render();}
+function resetScene(){S.demoItems=[];S.demoHist=[];S.sel=null;S.hintIdx=-1;save();render();toast("重来啦");}
+function hintDemo(){
+  var list=SCENES[S.scene].items;
+  for(var i=0;i<list.length;i++){
+    var t=list[i];
+    if(items().some(function(x){return x.locked&&x.ti===i;}))continue;
+    S.hintIdx=i;render();
+    var msg=COLORNAME[t.color]+"色"+SHAPES[t.shape].name;
+    toast("找一找："+msg);speak("找一找"+msg+"，拖到浅色图案上");
+    return;
+  }
+  toast("都拼好啦！");
+}
+function pushHist(){hist().push(cloneItems(items()));if(hist().length>30)hist().shift();}
+function undo(){
+  if(!hist().length){toast("没有可以撤销的操作");return;}
+  setItems(hist().pop());S.sel=null;render();toast("撤销一步");
+}
+function getSel(){return items().filter(function(x){return x.id===S.sel;})[0];}
+function beginRot(){var it=getSel();rotBefore=it?cloneItems(items()):null;}
+function endRot(){
+  if(rotBefore){hist().push(rotBefore);if(hist().length>30)hist().shift();rotBefore=null;}
+}
+function setSelRotation(deg){
+  var it=getSel();if(!it||it.locked)return;
+  if(!rotBefore)rotBefore=cloneItems(items());
+  it.rot=(Math.round(+deg)+360)%360;renderStage();
+  $("rotRange").value=it.rot;$("rotVal").textContent=it.rot+"°";
+  if(S.mode==="demo")checkSnap(it);
+}
+function resetRotation(){
+  var it=getSel();if(!it||it.locked){toast("先点一个图形");return;}
+  pushHist();it.rot=0;render();if(S.mode==="demo")checkSnap(it);
+}
+function rotateSel(deg){
+  var it=getSel();if(!it||it.locked){toast("先点一个图形");return;}
+  pushHist();it.rot=(it.rot+deg+360)%360;render();
+  if(S.mode==="demo")checkSnap(it);
+}
+/* 一键删除：清空画布上所有图形，全部回到素材区；可用撤销恢复 */
+function clearAll(){
+  if(!items().length){toast("画布还是空的");return;}
+  pushHist();setItems([]);
+  S.sel=null;render();ding();toast("已清空，图形都回到素材区；点撤销可恢复");
+}
+function boxOf(shape,rot){
+  var s=SHAPES[shape],r=(rot||0)*Math.PI/180;
+  return {w:Math.abs(s.w*Math.cos(r))+Math.abs(s.h*Math.sin(r)),
+          h:Math.abs(s.w*Math.sin(r))+Math.abs(s.h*Math.cos(r))};
+}
+function findFreeSpot(shape){
+  var list=items(),b=boxOf(shape,0),nw=b.w/2+8,nh=b.h/2+8;
+  for(var y=48;y<=H-42;y+=34){
+    for(var x=48;x<=W-42;x+=34){
+      var ok=list.every(function(o){
+        var ob=boxOf(o.shape,o.rot);
+        return Math.abs(o.x-x)>=(ob.w/2+nw+8)||Math.abs(o.y-y)>=(ob.h/2+nh+8);
+      });
+      if(ok)return {x:x,y:y};
+    }
+  }
+  return {x:W/2,y:H/2};
+}
+function autoArrange(){
+  if(!items().length){toast("画布还是空的");return;}
+  pushHist();var placed=[];
+  items().forEach(function(it){
+    it.locked=false;delete it.ti;
+    var b=boxOf(it.shape,it.rot),nw=b.w/2+8,nh=b.h/2+8,best=null;
+    for(var y=48;y<=H-42&&!best;y+=34){
+      for(var x=48;x<=W-42;x+=34){
+        if(placed.every(function(p){
+          return Math.abs(p.x-x)>=(p.nw+nw+8)||Math.abs(p.y-y)>=(p.nh+nh+8);
+        })){best={x:x,y:y};break;}
+      }
+    }
+    if(!best)best={x:W/2,y:H/2};
+    it.x=best.x;it.y=best.y;placed.push({x:best.x,y:best.y,nw:nw,nh:nh});
+  });
+  S.sel=null;render();toast("排整齐啦");
+}
+function addItem(shape,color,x,y,tapped){
+  if(usedCount(shape,color)>=1){toast("这片图形已经用掉啦，附页4只有一片");return;}
+  pushHist();
+  if(tapped){var sp=findFreeSpot(shape);x=sp.x;y=sp.y;}
+  var it={id:uid++,shape:shape,color:color,x:clamp(x,20,W-20),y:clamp(y,20,H-20),
+    rot:0,locked:false};
+  items().push(it);S.sel=it.id;render();ding();
+  if(S.mode==="demo")checkSnap(it);
+}
+function checkSnap(it){
+  if(it.locked||S.mode!=="demo")return;
+  var list=SCENES[S.scene].items;
+  for(var i=0;i<list.length;i++){
+    var t=list[i];
+    if(t.shape!==it.shape||t.color!==it.color)continue;
+    if(items().some(function(x){return x.locked&&x.ti===i;}))continue;
+    var dx=it.x-t.x,dy=it.y-t.y;
+    /* 位置容差放宽到64、角度±40°（三角形±48°）：角度差不多就自动转正贴合 */
+    var angTol=(t.shape.indexOf("tri")===0)?48:40;
+    if(Math.sqrt(dx*dx+dy*dy)<64&&angDiff(it.rot,t.rot)<=angTol){
+      it.x=t.x;it.y=t.y;it.rot=t.rot;it.locked=true;it.ti=i;
+      S.sel=null;S.hintIdx=-1;ding();toast("拼好啦！");render();
+      if(items().filter(function(x){return x.locked;}).length>=list.length){
+        confetti();speak("全部拼好啦，真棒！");
+      }
+      return;
+    }
+  }
+}
+function closeModal(){var m=$("modal");if(m)m.remove();}
+function showModal(html){
+  closeModal();var m=document.createElement("div");m.className="modal";m.id="modal";
+  m.innerHTML='<div class="mcard">'+html+"</div>";document.body.appendChild(m);
+}
+function showRules(){
+  showModal("<h2>怎么玩</h2>"+
+    "<p><b>课堂演示</b>：画面里有一个浅色范例，从下面附页4的图形里，把对应的图形一片片拖进去；方向不对就选中后拖粉色圆把转一转。<b>放错了，把图形拖回下方素材区就能放回重选。</b></p>"+
+    "<p><b>自由创作</b>：画布是空的，24片图形随便拼。每片只有1片，用掉会变灰；选中后可旋转。<b>拖回下方素材区</b>可取消单片，<b>一键删除</b>把整幅画清空、所有图形回到素材区；清空后点<b>撤销</b>可恢复。还能保存作品或导出图片。</p>"+
+    "<p><b>横屏/竖屏</b>：状态栏右侧的按钮可切换布局。横屏素材8列（电脑/大屏），竖屏素材4列（手机更合适）。手机上首次打开会自动用竖屏。</p>"+
+    "<p><b>附页4</b>：粉、橙、蓝各8片，排列和书上一样。拼画没有唯一答案，像就是好作品！</p>"+
+    '<button class="mbtn" onclick="closeModal()">知道啦</button>');
+}
+function openSave(){
+  showModal("<h2>保存作品</h2><p>给这幅画起个名字吧</p>"+
+    '<button class="mbtn" id="mok">保存</button>'+
+    '<button class="mbtn ghost" onclick="closeModal()">继续画</button>');
+  $("mok").onclick=function(){
+    closeModal();
+    var name=(S.mode==="free"?"我的作品 ":"照着拼 ")+(S.works.length+1);
+    S.works.push({id:Date.now(),name:name,date:new Date().toLocaleDateString(),
+      items:cloneItems(items())});
+    save();toast("已保存到作品集");speak("作品保存好啦");
+  };
+}
+function openWorks(){
+  var list=S.works.length?S.works.map(function(w,i){
+    return '<div class="work"><span>'+w.name+"　"+w.date+"</span>"+
+      '<button onclick="loadWork('+i+')">打开</button>'+
+      '<button onclick="delWork('+i+')">删除</button></div>';
+  }).join(""):"<p>还没有作品，先拼一幅再保存吧～</p>";
+  showModal("<h2>我的作品集</h2>"+list+
+    '<button class="mbtn" onclick="closeModal()">返回</button>');
+}
+function loadWork(i){
+  var w=S.works[i];if(!w)return;
+  setItems(dedupe(cloneItems(w.items)));S.sel=null;closeModal();render();toast("已打开："+w.name);
+}
+function delWork(i){S.works.splice(i,1);save();closeModal();openWorks();}
+function exportPNG(){
+  var list=items();if(!list.length){toast("画布还是空的");return;}
+  var cv=document.createElement("canvas");cv.width=1120;cv.height=760;
+  var c=cv.getContext("2d");c.scale(2,2);
+  c.fillStyle="#fff";c.fillRect(0,0,W,H);
+  list.forEach(function(it){
+    var s=SHAPES[it.shape];
+    c.save();c.translate(it.x,it.y);c.rotate(it.rot*Math.PI/180);
+    c.fillStyle=COLORS[it.color];
+    if(s.circle){c.beginPath();c.arc(0,0,s.w/2,0,Math.PI*2);c.fill();}
+    else{c.translate(-s.w/2,-s.h/2);c.fill(new Path2D(s.path));}
+    c.restore();
+  });
+  var d=new Date(),p2=function(n){return n<10?"0"+n:""+n;};
+  var ts=d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+"_"+p2(d.getHours())+"-"+p2(d.getMinutes())+"-"+p2(d.getSeconds());
+  var a=document.createElement("a");a.download="我的图形拼画_"+ts+".png";a.href=cv.toDataURL("image/png");a.click();
+  toast("图片已导出");
+}
+function toggleBig(){
+  S.big=!S.big;document.body.classList.toggle("big",S.big);save();
+  $("bigBtn").textContent=S.big?"普通":"大屏";fitStage();renderPalette();
+}
+function toggleOrient(){
+  S.orient=S.orient==="portrait"?"landscape":"portrait";
+  orientManual=true; /* 仅当前页面记住手动选择，刷新后重新判断 */
+  document.body.classList.toggle("portrait",S.orient==="portrait");
+  $("orientBtn").textContent=S.orient==="portrait"?"横屏":"竖屏";
+  save();fitStage();renderPalette();
+  toast(S.orient==="portrait"?"竖屏布局：素材4列，适合手机":"横屏布局：素材8列");
+}
+function toggleSound(){
+  S.sound=!S.sound;save();
+  $("soundBtn").textContent=S.sound?"声音:开":"声音:关";
+  if(!S.sound&&"speechSynthesis" in window)window.speechSynthesis.cancel();
+  if(S.sound)speak("声音打开啦");
+}
+function toStage(clientX,clientY){
+  var r=$("stage").getBoundingClientRect();
+  return {x:(clientX-r.left)/S.scale,y:(clientY-r.top)/S.scale};
+}
+function inPalette(clientX,clientY){
+  var r=document.querySelector(".palette").getBoundingClientRect();
+  return clientX>=r.left&&clientX<=r.right&&clientY>=r.top&&clientY<=r.bottom;
+}
+$("modes").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-m]");if(b)setMode(b.dataset.m);
+});
+$("scenetabs").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-sc]");if(b)setScene(+b.dataset.sc);
+});
+$("palrow").addEventListener("pointerdown",function(e){
+  var src=e.target.closest(".palsrc");if(!src)return;
+  if(usedCount(src.dataset.shape,src.dataset.color)>=1){
+    toast("这片图形已经用掉啦，附页4只有一片");return;
+  }
+  press={type:"pal",shape:src.dataset.shape,color:src.dataset.color,
+    sx:e.clientX,sy:e.clientY,ghost:null};
+  e.preventDefault();
+});
+$("stage").addEventListener("pointerdown",function(e){
+  var h=e.target.closest(".rotHandle");
+  if(h){
+    var hit=items().filter(function(x){return x.id===+h.dataset.id;})[0];
+    if(hit){press={type:"rotate",id:hit.id,before:cloneItems(items())};e.preventDefault();}
+    return;
+  }
+  var p=e.target.closest(".piece");if(!p)return;
+  var it=items().filter(function(x){return x.id===+p.dataset.id;})[0];if(!it)return;
+  if(it.locked){toast("贴住的图形不能动，点重来可重拼");return;}
+  S.sel=it.id;renderStage();renderTools();renderBar();
+  $("rotbar").hidden=false;
+  press={type:"piece",id:it.id,sx:e.clientX,sy:e.clientY,moved:false,before:cloneItems(items())};
+  e.preventDefault();
+});
+document.addEventListener("pointermove",function(e){
+  if(!press)return;
+  if(press.type==="pal"){
+    var dx=e.clientX-press.sx,dy=e.clientY-press.sy;
+    if(!press.ghost&&Math.sqrt(dx*dx+dy*dy)>6){
+      var d=document.createElement("div");
+      d.style.cssText="position:fixed;z-index:60;pointer-events:none;opacity:.92";
+      d.innerHTML=svgFor(press.shape,press.color,0,S.scale);
+      document.body.appendChild(d);press.ghost=d;
+    }
+    if(press.ghost){
+      var s2=SHAPES[press.shape];
+      press.ghost.style.left=(e.clientX-s2.w*S.scale/2)+"px";
+      press.ghost.style.top=(e.clientY-s2.h*S.scale/2)+"px";
+    }
+  }else if(press.type==="rotate"){
+    var it=items().filter(function(x){return x.id===press.id;})[0];
+    if(it){
+      var r=$("stage").getBoundingClientRect();
+      var cx=r.left+it.x*S.scale,cy=r.top+it.y*S.scale;
+      var ang=Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI;
+      it.rot=(ang+90+360)%360;renderStage();
+      $("rotRange").value=Math.round(it.rot);$("rotVal").textContent=Math.round(it.rot)+"°";
+    }
+  }else if(press.type==="piece"){
+    if(Math.abs(e.clientX-press.sx)+Math.abs(e.clientY-press.sy)>5)press.moved=true;
+    var overPal=inPalette(e.clientX,e.clientY);
+    press.returning=overPal;
+    document.querySelector(".palette").classList.toggle("drop",overPal);
+    if(press.moved){
+      var it2=items().filter(function(x){return x.id===press.id;})[0];
+      if(it2){
+        if(overPal){
+          /* 拖到素材区上方：隐藏画布上的图形，显示一个跟随指针的半透明副本 */
+          renderStage();
+          if(!press.ghost){
+            var g=document.createElement("div");
+            g.style.cssText="position:fixed;z-index:61;pointer-events:none;opacity:.75";
+            g.innerHTML=svgFor(it2.shape,it2.color,0,S.scale);
+            document.body.appendChild(g);press.ghost=g;
+          }
+          var s3=SHAPES[it2.shape];
+          press.ghost.style.left=(e.clientX-s3.w*S.scale/2)+"px";
+          press.ghost.style.top=(e.clientY-s3.h*S.scale/2)+"px";
+        }else{
+          if(press.ghost){press.ghost.remove();press.ghost=null;}
+          var pos=toStage(e.clientX,e.clientY);
+          it2.x=clamp(pos.x,20,W-20);it2.y=clamp(pos.y,20,H-20);
+          renderStage();
+        }
+      }
+    }
+  }
+});
+document.addEventListener("pointerup",function(e){
+  if(!press)return;
+  var p=press;press=null;
+  if(p.type==="pal"){
+    if(p.ghost)p.ghost.remove();
+    if(p.ghost&&inPalette(e.clientX,e.clientY))return; /* 拖回素材区，取消取用 */
+    var pos=p.ghost?toStage(e.clientX,e.clientY):{x:W/2,y:H/2};
+    addItem(p.shape,p.color,pos.x,pos.y,!p.ghost);
+  }else if(p.type==="rotate"){
+    hist().push(p.before);if(hist().length>30)hist().shift();
+    var rit=items().filter(function(x){return x.id===p.id;})[0];
+    if(rit&&S.mode==="demo")checkSnap(rit);
+    render();
+  }else if(p.type==="piece"){
+    document.querySelector(".palette").classList.remove("drop");
+    if(p.ghost)p.ghost.remove();
+    var it=items().filter(function(x){return x.id===p.id;})[0];
+    if(inPalette(e.clientX,e.clientY)&&it&&!it.locked){
+      /* 放回素材区 */
+      hist().push(p.before||cloneItems(items()));if(hist().length>30)hist().shift();
+      setItems(items().filter(function(x){return x.id!==p.id;}));
+      S.sel=null;render();ding();toast("已取消，图形回到素材区");
+      return;
+    }
+    if(p.moved){hist().push(p.before);if(hist().length>30)hist().shift();}
+    if(it&&S.mode==="demo")checkSnap(it);
+    render();
+  }
+});
+window.addEventListener("resize",function(){fitStage();renderPalette();});
+load();
+document.body.classList.toggle("big",S.big);
+document.body.classList.toggle("portrait",S.orient==="portrait");
+$("bigBtn").textContent=S.big?"普通":"大屏";
+$("orientBtn").textContent=S.orient==="portrait"?"横屏":"竖屏";
+$("soundBtn").textContent=S.sound?"声音:开":"声音:关";
+render();
+</script>
+
+
+</body></html>

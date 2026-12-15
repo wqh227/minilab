@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>加减天平</title>
+<style>
+/* ===== styles.css (inlined) ===== */
+:root {
+  --bg: #eef6ff;
+  --card: #ffffff;
+  --ink: #16233c;
+  --muted: #718096;
+  --blue: #3b82f6;
+  --blue-dark: #1d4ed8;
+  --blue-soft: #e8f1ff;
+  --gold: #f59e0b;
+  --gold-dark: #b45309;
+  --gold-soft: #fff5e6;
+  --green: #22c55e;
+  --green-dark: #15803d;
+  --green-soft: #e9f9ef;
+  --red: #ef4444;
+  --red-dark: #b91c1c;
+  --red-soft: #fee2e2;
+  --line: #dce7f5;
+  --shadow: 0 8px 22px rgba(37, 76, 130, 0.09);
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+/* 竖屏手机：游戏画布自动旋转成横屏；此按钮用于翻转方向 */
+.rotate-flip {
+  position: absolute;
+  z-index: 1600;
+  right: 10px;
+  bottom: 10px;
+  width: 48px;
+  height: 48px;
+  border: 2px solid #bfdbfe;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--blue-dark);
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 4px 12px rgba(19, 32, 58, 0.18);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.rotate-flip:active { transform: scale(0.92); }
+
+.rotate-tip {
+  position: absolute;
+  z-index: 1600;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.85);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+body {
+  background:
+    radial-gradient(circle at 10% 5%, rgba(59, 130, 246, 0.10), transparent 26%),
+    radial-gradient(circle at 92% 12%, rgba(245, 158, 11, 0.10), transparent 24%),
+    var(--bg);
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font: inherit; }
+
+button:focus-visible {
+  outline: 4px solid rgba(59, 130, 246, 0.35);
+  outline-offset: 2px;
+}
+
+.app {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1180px;
+  height: 720px;
+  padding: 12px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: translate(-50%, -50%);
+  transform-origin: center center;
+}
+
+.topbar {
+  flex: 0 0 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.type-pill {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold-dark);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(370px, 0.85fr);
+  gap: 12px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 12px 16px;
+  box-shadow: var(--shadow);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.card-head h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  font-size: 14px;
+}
+
+.mini {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.balance-card .card-head {
+  justify-content: flex-end;
+}
+
+.balance-card {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.balance-state {
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.balance-state.balanced {
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.balance-state.left-heavy,
+.balance-state.right-heavy {
+  background: var(--gold-soft);
+  color: var(--gold-dark);
+}
+
+.balance-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.beam {
+  --tilt: 0deg;
+  position: absolute;
+  z-index: 3;
+  left: 15%;
+  right: 15%;
+  top: 26%;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b 45%, #60a5fa 55%, #3b82f6);
+  box-shadow: 0 4px 0 rgba(19, 32, 58, 0.10), 0 8px 14px rgba(19, 32, 58, 0.08);
+  transform: rotate(var(--tilt));
+  transform-origin: center center;
+  transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.beam-cap {
+  position: absolute;
+  top: -5px;
+  width: 18px;
+  height: 22px;
+  border-radius: 8px;
+  background: #64748b;
+}
+
+.beam-cap.left { left: -8px; }
+.beam-cap.right { right: -8px; }
+
+.fulcrum {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(26% + 12px);
+  width: 0;
+  height: 0;
+}
+
+.fulcrum-top {
+  position: absolute;
+  left: -15px;
+  top: 0;
+  width: 30px;
+  height: 68px;
+  background: linear-gradient(180deg, #94a3b8, #64748b);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.fulcrum-base {
+  position: absolute;
+  left: -50px;
+  top: 64px;
+  width: 100px;
+  height: 14px;
+  border-radius: 7px;
+  background: #64748b;
+  box-shadow: 0 4px 0 rgba(19, 32, 58, 0.12);
+}
+
+.balance-title {
+  position: absolute;
+  top: 86px;
+  left: -36px;
+  width: 72px;
+  text-align: center;
+  color: #64748b;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.pan {
+  --y: 0px;
+  position: absolute;
+  z-index: 4;
+  top: calc(26% + 22px);
+  width: 238px;
+  transform: translateY(var(--y));
+  transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.pan-left { left: 2%; }
+.pan-right { right: 2%; }
+
+.pan-cords {
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  top: -22px;
+  height: 28px;
+}
+
+.pan-cords i {
+  position: absolute;
+  top: 0;
+  width: 3px;
+  height: 28px;
+  border-radius: 3px;
+  background: #94a3b8;
+  transform-origin: top center;
+}
+
+.pan-cords i:first-child { left: 6px; transform: rotate(13deg); }
+.pan-cords i:last-child { right: 6px; transform: rotate(-13deg); }
+
+.pan-bowl {
+  position: relative;
+  min-height: 132px;
+  padding: 7px 9px;
+  border: 3px solid #94a3b8;
+  border-radius: 12px 12px 88px 88px;
+  background: linear-gradient(180deg, #fff, #f1f6fd);
+  box-shadow: 0 8px 15px rgba(19, 32, 58, 0.10);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.pan-right.drop-ready .pan-bowl {
+  border-color: var(--green);
+  background: var(--green-soft);
+  box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.20), 0 14px 24px rgba(19, 32, 58, 0.16);
+  transform: scale(1.05);
+}
+
+.pan-right.drop-ready.take-back .pan-bowl {
+  border-color: var(--red);
+  background: var(--red-soft);
+  box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.20), 0 14px 24px rgba(19, 32, 58, 0.16);
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: rgba(233, 249, 239, 0.92);
+  color: var(--green-dark);
+  font-size: 16px;
+  font-weight: 900;
+  pointer-events: none;
+}
+
+.take-zone .drop-overlay {
+  background: rgba(254, 226, 226, 0.94);
+  color: var(--red-dark);
+}
+
+.placed-feedback {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  top: 2px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.placed-feedback.show { animation: feedback-pop 1.5s ease forwards; }
+
+@keyframes feedback-pop {
+  0% { opacity: 0; transform: translateX(-50%) translateY(6px); }
+  15% { opacity: 1; transform: translateX(-50%) translateY(-2px); }
+  75% { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+}
+
+.pan-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* 单位砝码阵列：每个砝码表示 1 */
+.unit-stack,
+.take-stack {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 3px;
+  width: 100%;
+  min-height: 26px;
+  max-height: 88px;
+  overflow: hidden;
+}
+
+.unit-w {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 27px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.unit-knob {
+  position: relative;
+  z-index: 1;
+  width: 9px;
+  height: 6px;
+  border: 1px solid #64748b;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(180deg, #fff, #cbd5e1);
+}
+
+.unit-body {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 21px;
+  margin-top: 1px;
+  border-radius: 44% 44% 16% 16% / 34% 34% 16% 16%;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* 题目给定的砝码：银灰 */
+.unit-w.fixed .unit-body {
+  background:
+    radial-gradient(circle at 36% 16%, rgba(255,255,255,0.95), transparent 42%),
+    linear-gradient(160deg, #f8fafc 0%, #cbd5e1 55%, #94a3b8 100%);
+  color: #1e293b;
+  box-shadow: inset 0 -2px 0 rgba(100,116,139,0.28), 0 2px 0 #64748b;
+}
+
+/* 加法添上的砝码：绿色 */
+.unit-w.added .unit-body {
+  background:
+    radial-gradient(circle at 36% 16%, rgba(255,255,255,0.92), transparent 42%),
+    linear-gradient(160deg, #bbf7d0 0%, #4ade80 55%, #16a34a 100%);
+  color: #14532d;
+  box-shadow: inset 0 -2px 0 rgba(21,128,61,0.3), 0 2px 0 var(--green-dark);
+}
+
+.unit-w.added.just-placed { animation: chip-pop 0.45s ease; }
+
+@keyframes chip-pop {
+  0% { opacity: 0; transform: scale(0.5) translateY(-8px); }
+  60% { opacity: 1; transform: scale(1.14) translateY(2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* 减法右盘可被拿走的砝码：金色，可拖 */
+.unit-w.removable {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.unit-w.removable .unit-knob {
+  border-color: var(--gold-dark);
+  background: linear-gradient(180deg, #fff, #fcd34d);
+}
+
+.unit-w.removable .unit-body {
+  background:
+    radial-gradient(circle at 36% 16%, rgba(255,255,255,0.92), transparent 42%),
+    linear-gradient(160deg, #fde68a 0%, #f59e0b 55%, #d97706 100%);
+  color: #7c2d12;
+  box-shadow: inset 0 -2px 0 rgba(180,83,9,0.28), 0 2px 0 var(--gold-dark);
+}
+
+.unit-w.removable:hover { transform: translateY(-2px); }
+.unit-w.removable.dragging { opacity: 0.35; transform: scale(0.9); }
+
+/* 砝码盒里待添加的砝码：蓝色，可多选拖到右盘 */
+.unit-w.supply {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.unit-w.supply .unit-knob {
+  border-color: var(--blue-dark);
+  background: linear-gradient(180deg, #fff, #bfdbfe);
+}
+.unit-w.supply .unit-body {
+  background:
+    radial-gradient(circle at 36% 16%, rgba(255,255,255,0.92), transparent 42%),
+    linear-gradient(160deg, #dbeafe 0%, #93c5fd 55%, #3b82f6 100%);
+  color: #1e3a8a;
+  box-shadow: inset 0 -2px 0 rgba(29,78,216,0.28), 0 2px 0 var(--blue-dark);
+}
+.unit-w.supply:hover { transform: translateY(-2px); }
+.unit-w.supply.dragging { opacity: 0.35; transform: scale(0.9); }
+.unit-w.supply.just-placed { animation: chip-pop 0.45s ease; }
+
+/* 右盘已添加的砝码：绿色，可多选拖回砝码盒 */
+.unit-w.added {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.unit-w.added.dragging { opacity: 0.35; transform: scale(0.9); }
+
+/* 放在右边空处、已拿走的砝码：红色，可拖回 */
+.unit-w.taken {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.unit-w.taken .unit-knob {
+  border-color: var(--red-dark);
+  background: linear-gradient(180deg, #fff, #fca5a5);
+}
+
+.unit-w.taken .unit-body {
+  background:
+    radial-gradient(circle at 36% 16%, rgba(255,255,255,0.9), transparent 42%),
+    linear-gradient(160deg, #fee2e2 0%, #fca5a5 55%, #ef4444 100%);
+  color: #7f1d1d;
+  box-shadow: inset 0 -2px 0 rgba(185,28,28,0.26), 0 2px 0 var(--red-dark);
+}
+
+.unit-w.taken:hover { transform: translateY(-2px); }
+.unit-w.taken.dragging { opacity: 0.35; transform: scale(0.9); }
+.unit-w.taken.just-placed { animation: chip-pop 0.45s ease; }
+
+.pan-total {
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 800;
+  color: #334155;
+}
+
+/* 减法：右侧第 1 步卡片内的「拿走的砝码」区域 */
+.take-zone {
+  position: relative;
+  z-index: 5;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 120px;
+  margin: 4px 0 0;
+  padding: 8px 10px 10px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 14px;
+  background: #f8fbff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.take-zone.drop-ready {
+  transform: scale(1.04);
+  border-color: var(--red);
+  background: var(--red-soft);
+  box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.18), 0 8px 16px rgba(19, 32, 58, 0.12);
+}
+
+.take-label {
+  color: var(--red-dark);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.tip {
+  flex: 0 0 auto;
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.equation {
+  flex: 0 0 auto;
+  min-height: 62px;
+  padding: 8px 12px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 16px;
+  background: #f8fbff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--blue-dark);
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.slot {
+  display: inline-grid;
+  place-items: center;
+  min-width: 60px;
+  height: 54px;
+  padding: 0 8px;
+  border: 3px dashed var(--gold);
+  border-radius: 13px;
+  background: var(--gold-soft);
+  color: var(--gold-dark);
+}
+
+.slot.filled {
+  border-style: solid;
+  background: #fff;
+  color: var(--ink);
+}
+
+.equation.success {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.equation.success .slot {
+  border-color: var(--green);
+  background: #fff;
+  color: var(--green-dark);
+}
+
+/* 数字填错：算式样式与答对一致，仅换成黄色系 */
+.equation.wrong {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.equation.wrong .slot {
+  border-color: var(--gold);
+  background: #fff;
+  color: var(--gold-dark);
+}
+
+/* 答错提示与答对提示用同一个横幅，只有颜色不同 */
+.success-banner.wrong {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-dark);
+}
+
+.status {
+  flex: 0 0 auto;
+  min-height: 20px;
+  text-align: center;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 700;
+}
+.status:empty { display: none; }
+
+.status-box {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  background: #f8fbff;
+  color: #475569;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.status-box.success {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 17px;
+  font-weight: 900;
+}
+.status-box.wrong {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-dark);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.side {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pick-card {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 11px 14px;
+}
+
+.weight-grid,
+.number-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  margin: auto 0;
+}
+
+.pick-hint {
+  flex: 0 0 auto;
+  margin: 6px 0 0;
+  color: var(--red-dark);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.7;
+  text-align: center;
+}
+
+/* 砝码：圆润秤砣，提钮 + 高光 + 立体阴影 */
+.weight-button {
+  position: relative;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.weight-knob {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 19px;
+  height: 12px;
+  transform: translateX(-50%);
+  border: 2px solid var(--gold-dark);
+  border-radius: 10px 10px 3px 3px;
+  background: linear-gradient(180deg, #fff, #fcd34d);
+  box-shadow: inset 0 -2px 0 rgba(180,83,9,0.20);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.weight-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 49px;
+  display: grid;
+  place-items: center;
+  padding-top: 4px;
+  border-radius: 46% 46% 16% 16% / 34% 34% 16% 16%;
+  background:
+    radial-gradient(circle at 36% 16%, rgba(255,255,255,0.92), transparent 42%),
+    linear-gradient(160deg, #fde68a 0%, #f59e0b 55%, #d97706 100%);
+  color: #7c2d12;
+  font-size: 23px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.65);
+  box-shadow: inset 0 -4px 0 rgba(180,83,9,0.28), 0 4px 0 var(--gold-dark), 0 6px 10px rgba(180,83,9,0.22);
+}
+
+.weight-button:hover:not(:disabled) { transform: translateY(-2px); }
+.weight-button:active:not(:disabled) { cursor: grabbing; }
+.weight-button.dragging { opacity: 0.4; transform: scale(0.94); }
+.weight-button.selected { transform: translateY(-3px); }
+
+.weight-button.selected .weight-knob {
+  border-color: var(--green-dark);
+  background: linear-gradient(180deg, #fff, #86efac);
+}
+
+.weight-button.selected .weight-body {
+  background:
+    radial-gradient(circle at 36% 16%, rgba(255,255,255,0.92), transparent 42%),
+    linear-gradient(160deg, #bbf7d0 0%, #4ade80 55%, #16a34a 100%);
+  color: #14532d;
+  box-shadow: inset 0 -4px 0 rgba(21,128,61,0.3), 0 4px 0 var(--green-dark), 0 0 12px rgba(34,197,94,0.45);
+}
+
+.weight-button.selected::after {
+  content: "✓";
+  position: absolute;
+  top: -2px;
+  right: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.weight-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* 拖拽浮标 */
+.drag-ghost {
+  position: fixed;
+  z-index: 1800;
+  left: 0;
+  top: 0;
+  width: 70px;
+  height: 70px;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(var(--scene-rotation, 0deg)) scale(1.08) rotate(-4deg);
+  filter: drop-shadow(0 14px 14px rgba(19, 32, 58, 0.3));
+  opacity: 0.96;
+}
+
+.drag-ghost .weight-knob { top: 3px; }
+.drag-ghost .weight-body { height: 54px; }
+
+.unit-ghost {
+  position: fixed;
+  z-index: 1800;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 36px;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(var(--scene-rotation, 0deg)) scale(1.25) rotate(-6deg);
+  filter: drop-shadow(0 10px 10px rgba(19, 32, 58, 0.3));
+}
+
+.unit-ghost .unit-knob { width: 12px; height: 7px; }
+.unit-ghost .unit-body { height: 27px; font-size: 15px; }
+
+.drag-ghost.snapping,
+.unit-ghost.snapping {
+  transition: left 0.2s ease-out, top 0.2s ease-out, transform 0.2s ease-out, opacity 0.2s ease-out;
+  transform: translate(-50%, -50%) rotate(var(--scene-rotation, 0deg)) scale(0.5) rotate(0deg);
+  opacity: 0;
+}
+
+/* 数字卡：简洁扁平方形，与砝码明显不同 */
+.number-card {
+  height: 56px;
+  border: 2px solid #bfdbfe;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fff, #f5f9ff);
+  color: var(--blue-dark);
+  font-size: 23px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(19, 32, 58, 0.08);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.number-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 rgba(19, 32, 58, 0.08);
+}
+
+.number-card:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(19, 32, 58, 0.08);
+}
+
+.number-card.selected {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-dark);
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.18);
+}
+
+.number-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.controls {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 10px;
+}
+
+.button {
+  flex: 1 1 0;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 13px;
+  font-size: 17px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.button:hover { transform: translateY(-2px); }
+
+.button.secondary {
+  border: 2px solid #bfdbfe;
+  background: #fff;
+  color: var(--blue-dark);
+  box-shadow: 0 3px 0 rgba(19, 32, 58, 0.08);
+}
+
+.button.primary {
+  border: 2px solid var(--green-dark);
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--green-dark);
+}
+
+/* 撒花放在旋转画布内部：跟随画布旋转与缩放，纸屑按游戏坐标从上往下落，
+   横屏、竖屏锁定或点↻翻转后方向都正确 */
+.confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -24px;
+  width: 11px;
+  height: 17px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti-fall linear forwards;
+}
+
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translate3d(0, -10px, 0) rotate(0deg); }
+  100% { opacity: 0; transform: translate3d(var(--drift), 780px, 0) rotate(720deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam,
+  .pan,
+  .weight-button,
+  .number-card,
+  .button { transition: none; }
+  .confetti-piece { animation-duration: 0.01ms !important; }
+}
+
+/* 加法：砝码盒（可多选，拖到右盘；右盘砝码可拖回） */
+.supply-zone {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 120px;
+  margin: 4px 0 0;
+  padding: 8px 10px 10px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 14px;
+  background: #f8fbff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+.supply-zone.drop-ready {
+  transform: scale(1.02);
+  border-color: var(--green);
+  background: var(--green-soft);
+  box-shadow: 0 0 0 5px rgba(34,197,94,0.18), 0 8px 16px rgba(19,32,58,0.12);
+}
+.supply-label {
+  color: var(--green-dark);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+  text-align: center;
+}
+.supply-zone .drop-overlay {
+  background: rgba(233, 249, 239, 0.94);
+  color: var(--green-dark);
+}
+
+/* ===== 多选砝码：点选高亮 + 批量拖动 ===== */
+.unit-w.picked .unit-body {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 3px var(--blue), 0 3px 0 var(--blue-dark), 0 0 12px rgba(59,130,246,.55);
+  transform: translateY(-3px);
+}
+.unit-w.picked .unit-knob { border-color: var(--blue-dark); }
+.unit-w.removable.picked, .unit-w.taken.picked { opacity: 1; }
+.unit-ghost.batch-ghost { width: 44px; }
+.unit-ghost.batch-ghost .unit-body { width: 42px; font-size: 16px; }
+
+/* ===== 砝码放大：全局略增，砝码盒固定 10 个一行共两行 ===== */
+.unit-w { width: 26px; height: 32px; }
+.unit-knob { width: 11px; height: 7px; }
+.unit-body { height: 25px; font-size: 14px; }
+.unit-stack, .take-stack { max-height: 112px; gap: 4px; }
+
+.supply-zone { min-height: 150px; }
+.supply-zone #weightGrid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 8px 5px;
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  margin: 2px 0 0;
+}
+.supply-zone .unit-w { width: 36px; height: 46px; margin: 0 auto; }
+.supply-zone .unit-knob { width: 15px; height: 10px; }
+.supply-zone .unit-body { height: 36px; margin-top: 1px; font-size: 20px; }
+
+.unit-ghost.batch-ghost { width: 52px; }
+.unit-ghost.batch-ghost .unit-body { width: 50px; font-size: 18px; height: 38px; }
+
+/* 减法「拿走的砝码」区与砝码盒同规格：每行 10 个、砝码同样大 */
+.take-zone { min-height: 150px; }
+.take-zone #takeStack {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 8px 5px;
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  margin: 2px 0 0;
+}
+.take-zone .unit-w { width: 36px; height: 46px; margin: 0 auto; }
+.take-zone .unit-knob { width: 15px; height: 10px; }
+.take-zone .unit-body { height: 36px; margin-top: 1px; font-size: 20px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+  <button class="rotate-flip" id="rotateFlip" type="button" aria-label="换个方向" title="换个方向" hidden>↻</button>
+  <div class="rotate-tip" id="rotateTip" hidden>把手机横过来玩 · 点 ↻ 换方向</div>
+
+  <header class="topbar">
+    <h1>加减天平</h1>
+    <span class="type-pill" id="typeBadge">20以内加法</span>
+  </header>
+
+  <main class="layout">
+    <section class="card balance-card">
+      <div class="card-head">
+        <div class="balance-state" id="balanceState">天平状态</div>
+      </div>
+
+      <div class="balance-stage">
+        <div class="beam" id="beam">
+          <span class="beam-cap left"></span>
+          <span class="beam-cap right"></span>
+        </div>
+        <div class="fulcrum">
+          <span class="fulcrum-top" aria-hidden="true"></span>
+          <span class="fulcrum-base" aria-hidden="true"></span>
+          <span class="balance-title">天平</span>
+        </div>
+
+        <div class="pan pan-left" id="panLeft">
+          <div class="pan-cords" aria-hidden="true"><i></i><i></i></div>
+          <div class="pan-bowl">
+            <div class="unit-stack" id="leftUnits"></div>
+            <div class="pan-total" id="leftTotal">0 个</div>
+          </div>
+        </div>
+
+        <div class="pan pan-right" id="panRight">
+          <div class="pan-cords" aria-hidden="true"><i></i><i></i></div>
+          <div class="pan-bowl">
+            <div class="unit-stack" id="rightUnits"></div>
+            <div class="pan-total" id="rightTotal">0 个</div>
+            <div class="drop-overlay" id="dropOverlay" hidden>松开放砝码</div>
+          </div>
+        </div>
+
+        <div class="placed-feedback" id="placedFeedback" hidden></div>
+      </div>
+
+      <p class="tip" id="questionTip">左边是得数。往右边添砝码，添到两边一样多。</p>
+      <div class="equation" id="equation" aria-live="polite"></div>
+      <div class="status-box" id="statusBox"></div>
+    </section>
+
+    <section class="side">
+      <div class="card pick-card" id="weightCard">
+        <div class="card-head">
+          <h2><span class="step-num">1</span> <span id="stepOneTitle">拖砝码</span></h2>
+          <span class="mini" id="stepOneMini">按住拖动</span>
+        </div>
+        <div class="supply-zone" id="supplyZone" hidden>
+          <div class="supply-label">砝码盒</div>
+          <div class="unit-stack" id="weightGrid"></div>
+          <div class="drop-overlay" id="supplyOverlay" hidden>松手放回砝码盒</div>
+        </div>
+        <div class="take-zone" id="takeZone" hidden>
+          <div class="take-label">拿走的砝码</div>
+          <div class="take-stack" id="takeStack"></div>
+          <div class="drop-overlay" id="takeOverlay" hidden>松手拿走</div>
+        </div>
+      </div>
+
+      <div class="card pick-card">
+        <div class="card-head">
+          <h2><span class="step-num">2</span> 点数卡</h2>
+          <span class="mini">点一下填入</span>
+        </div>
+        <div class="number-grid" id="numberGrid"></div>
+      </div>
+
+      <div class="controls">
+        <button class="button secondary" id="resetButton" type="button">重做</button>
+        <button class="button primary" id="nextButton" type="button" title="不用做完也可以直接换一题">下一题</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ===== game.js (inlined) ===== */
+(function () {
+  "use strict";
+
+  const MAX_NUMBER = 20;
+  const DESIGN_WIDTH = 1180;
+  const DESIGN_HEIGHT = 720;
+  const MAX_SCALE = 1.25;
+  const DRAG_THRESHOLD = 7;
+
+  const el = {
+    app: document.getElementById("app"),
+    rotateFlip: document.getElementById("rotateFlip"),
+    rotateTip: document.getElementById("rotateTip"),
+    typeBadge: document.getElementById("typeBadge"),
+    beam: document.getElementById("beam"),
+    panLeft: document.getElementById("panLeft"),
+    panRight: document.getElementById("panRight"),
+    leftUnits: document.getElementById("leftUnits"),
+    rightUnits: document.getElementById("rightUnits"),
+    leftTotal: document.getElementById("leftTotal"),
+    rightTotal: document.getElementById("rightTotal"),
+    dropOverlay: document.getElementById("dropOverlay"),
+    takeZone: document.getElementById("takeZone"),
+    takeStack: document.getElementById("takeStack"),
+    takeOverlay: document.getElementById("takeOverlay"),
+    placedFeedback: document.getElementById("placedFeedback"),
+    balanceState: document.getElementById("balanceState"),
+    questionTip: document.getElementById("questionTip"),
+    equation: document.getElementById("equation"),
+    statusBox: document.getElementById("statusBox"),
+    weightCard: document.getElementById("weightCard"),
+    supplyZone: document.getElementById("supplyZone"),
+    weightGrid: document.getElementById("weightGrid"),
+    supplyOverlay: document.getElementById("supplyOverlay"),
+    stepOneTitle: document.getElementById("stepOneTitle"),
+    stepOneMini: document.getElementById("stepOneMini"),
+    numberGrid: document.getElementById("numberGrid"),
+    resetButton: document.getElementById("resetButton"),
+    nextButton: document.getElementById("nextButton"),
+    confetti: document.getElementById("confetti")
+  };
+
+  function randomInt(min, max) {
+    return min + Math.floor(Math.random() * (max - min + 1));
+  }
+
+  // 所有题目统一为：得数 = 算式（空格在右边算式里）
+  // 加法：得数 = 加数 + （ ） / 得数 = （ ） + 加数
+  function makeAdd(result, known, blankFirst, typeLabel) {
+    return {
+      op: "add",
+      typeLabel,
+      leftValue: result,
+      rightKnown: known,
+      equationKnown: known,
+      unknown: result - known,
+      blank: blankFirst ? "addFirst" : "addLast",
+      tip: `左边是得数 ${result} 个。往右边添砝码，添到两边一样多。`,
+      baseHint: "从砝码盒拖砝码到右盘（可多选），再点数字卡。"
+    };
+  }
+
+  // 减法：得数（差） = 被减数 - （ ）
+  // 左盘放得数，右盘放被减数（较重，摆满砝码）；从右盘把砝码拿到右侧「拿走的砝码」区，剩下和左边一样多
+  function makeSub(minuend, subtrahend, typeLabel) {
+    const difference = minuend - subtrahend;
+    return {
+      op: "sub",
+      typeLabel,
+      leftValue: difference,
+      rightKnown: minuend,
+      equationKnown: minuend,
+      unknown: subtrahend,
+      blank: "sub",
+      tip: `右边 ${minuend} 个比较重。从右边拿走砝码，拿到和左边 ${difference} 个一样多。`,
+      baseHint: "从右盘把砝码拖到右边「拿走的砝码」框里，再点数字卡。"
+    };
+  }
+
+  function makeWithin10Add() {
+    const result = randomInt(2, 10);
+    const known = randomInt(1, result - 1);
+    return makeAdd(result, known, Math.random() < 0.5, "10以内加法");
+  }
+
+  function makeWithin20Add() {
+    const result = randomInt(10, 20);
+    const known = randomInt(1, result - 1);
+    return makeAdd(result, known, Math.random() < 0.5, "20以内加法");
+  }
+
+  function makeWithin10Sub() {
+    const minuend = randomInt(2, 10);
+    const subtrahend = randomInt(1, minuend - 1);
+    return makeSub(minuend, subtrahend, "10以内减法");
+  }
+
+  function makeWithin20SubNoBorrow() {
+    const minuend = randomInt(11, 20);
+    const ones = minuend % 10;
+    const candidates = [];
+
+    for (let subtrahend = 1; subtrahend < minuend; subtrahend += 1) {
+      if (ones >= subtrahend % 10) {
+        candidates.push(subtrahend);
+      }
+    }
+
+    const subtrahend = candidates[randomInt(0, candidates.length - 1)];
+    return makeSub(minuend, subtrahend, "20以内不退位减法");
+  }
+
+  // 洗牌队列：每轮都含 2 道加法 + 2 道减法，顺序随机，不会只出一种运算
+  const GENERATORS = [makeWithin10Add, makeWithin20Add, makeWithin10Sub, makeWithin20SubNoBorrow];
+  let questionQueue = [];
+  let lastQuestionKey = "";
+  let currentQuestion = makeQuestion();
+  lastQuestionKey = questionKey(currentQuestion);
+
+  let addedCount = 0;          // 加法：从砝码盒添到右盘的单位砝码个数
+  let removedCount = 0;        // 减法：从右盘拿走的单位砝码个数
+  let selectedNumber = null;   // 数卡填的空格答案
+  let isSuccess = false;
+  let placementNotice = "";
+  let confettiTimer = null;
+  let feedbackTimer = null;
+  let chipTimer = null;
+  let landscapeAngle = 90;
+  let drag = null;
+  const pickedRight = new Set();   // 右盘待拿走砝码的序号
+  const pickedTaken = new Set();   // 拿走区待放回砝码的序号
+  const pickedSupply = new Set();  // 砝码盒待添加砝码的序号
+  const pickedAdded = new Set();   // 右盘已添加、待放回的砝码序号
+
+  function questionKey(question) {
+    return [
+      question.op,
+      question.typeLabel,
+      question.leftValue,
+      question.rightKnown,
+      question.unknown,
+      question.blank
+    ].join("|");
+  }
+
+  function makeQuestion() {
+    if (questionQueue.length === 0) {
+      questionQueue = GENERATORS.slice();
+      for (let i = questionQueue.length - 1; i > 0; i -= 1) {
+        const j = randomInt(0, i);
+        const temp = questionQueue[i];
+        questionQueue[i] = questionQueue[j];
+        questionQueue[j] = temp;
+      }
+    }
+
+    let next;
+    let attempts = 0;
+    do {
+      const generator = questionQueue.shift();
+      next = generator();
+      attempts += 1;
+      if (questionQueue.length === 0) break;
+    } while (questionKey(next) === lastQuestionKey && attempts < GENERATORS.length);
+
+    return next;
+  }
+
+  function addedValue() {
+    return addedCount;
+  }
+
+  // 左盘砝码个数 = 得数
+  function leftCount() {
+    return currentQuestion.leftValue;
+  }
+
+  // 右盘砝码个数：加法往上添，减法从较重的一边拿走
+  function rightCount() {
+    return currentQuestion.op === "add"
+      ? currentQuestion.rightKnown + addedValue()
+      : currentQuestion.rightKnown - removedCount;
+  }
+
+  function isBalanced() {
+    return leftCount() === rightCount();
+  }
+
+  function viewportSize() {
+    const vv = window.visualViewport;
+    return {
+      width: vv ? vv.width : window.innerWidth,
+      height: vv ? vv.height : window.innerHeight
+    };
+  }
+
+  function fitScreen() {
+    const size = viewportSize();
+    const portrait = size.height > size.width && size.width < 820;
+    const scale = portrait
+      ? Math.min(size.height / DESIGN_WIDTH, size.width / DESIGN_HEIGHT, MAX_SCALE)
+      : Math.min(size.width / DESIGN_WIDTH, size.height / DESIGN_HEIGHT, MAX_SCALE);
+    const angle = portrait ? landscapeAngle : 0;
+    el.app.style.transform = `translate(-50%, -50%) rotate(${angle}deg) scale(${scale})`;
+    document.documentElement.style.setProperty("--scene-rotation", `${angle}deg`);
+    el.rotateFlip.hidden = !portrait;
+    el.rotateTip.hidden = !portrait;
+  }
+
+  function handleViewportChange() {
+    fitScreen();
+  }
+
+  function buildGrids() {
+    // 修复：原保存页把生成好的按钮也写进了 HTML，运行时会再追加一遍造成重复。
+    el.weightGrid.innerHTML = "";
+    el.numberGrid.innerHTML = "";
+    for (let number = 1; number <= MAX_NUMBER; number += 1) {
+      const numberCard = document.createElement("button");
+      numberCard.type = "button";
+      numberCard.className = "number-card";
+      numberCard.dataset.number = String(number);
+      numberCard.setAttribute("aria-label", `选择数字 ${number} 填入空格`);
+      numberCard.textContent = String(number);
+      el.numberGrid.appendChild(numberCard);
+    }
+  }
+
+  function unitHtml(variant, attr) {
+    return (
+      `<span class="unit-w ${variant}" ${attr || ""}>` +
+      `<span class="unit-knob" aria-hidden="true"></span>` +
+      `<span class="unit-body">1</span>` +
+      `</span>`
+    );
+  }
+
+  function unitRow(count, variant, attr) {
+    let html = "";
+    const safeCount = Math.max(0, count);
+    for (let i = 0; i < safeCount; i += 1) {
+      html += unitHtml(variant, attr);
+    }
+    return html;
+  }
+
+  function unitRowInteractive(count, variant, unitType) {
+    let html = "";
+    const picked =
+      unitType === "removable" ? pickedRight :
+      unitType === "taken" ? pickedTaken :
+      unitType === "supply" ? pickedSupply : pickedAdded;
+    for (let i = 0; i < Math.max(0, count); i += 1) {
+      const cls = picked.has(i) ? `${variant} picked` : variant;
+      html += unitHtml(
+        cls,
+        `data-unit="${unitType}" data-uid="${i}" aria-label="点选或拖动一个砝码"`
+      );
+    }
+    return html;
+  }
+
+  function markLastUnit(container, selector) {
+    const items = container.querySelectorAll(selector);
+    const last = items[items.length - 1];
+    if (last) {
+      last.classList.remove("just-placed");
+      void last.offsetWidth;
+      last.classList.add("just-placed");
+      window.clearTimeout(chipTimer);
+      chipTimer = window.setTimeout(() => last.classList.remove("just-placed"), 500);
+    }
+  }
+
+  function clearDragVisuals() {
+    el.panRight.classList.remove("drop-ready", "take-back");
+    el.takeZone.classList.remove("drop-ready");
+    el.supplyZone.classList.remove("drop-ready");
+    el.dropOverlay.hidden = true;
+    el.takeOverlay.hidden = true;
+    el.supplyOverlay.hidden = true;
+    document.querySelectorAll(".dragging").forEach((node) => node.classList.remove("dragging"));
+    if (drag && drag.ghost) {
+      drag.ghost.remove();
+      drag.ghost = null;
+    }
+  }
+
+  function createGhost(kind) {
+    const ghost = document.createElement("div");
+    {
+      ghost.className = "unit-ghost";
+      const variant =
+        kind === "add" ? "supply" :
+        kind === "unadd" ? "added" :
+        kind === "remove" ? "removable" : "taken";
+      ghost.innerHTML = unitHtml(variant);
+      if (drag.batchCount > 1) {
+        ghost.classList.add("batch-ghost");
+        const body = ghost.querySelector(".unit-body");
+        if (body) body.textContent = String(drag.batchCount);
+      }
+    }
+    document.body.appendChild(ghost);
+    return ghost;
+  }
+
+  // 落点：加法砝码只能到右盘；减法从右盘拿走到下方区域，从下方区域放回右盘
+  function landingAt(x, y) {
+    const node = document.elementFromPoint(x, y);
+    if (!node) return null;
+    if (drag.kind === "remove") {
+      return node.closest("#takeZone") ? "takeZone" : null;
+    }
+    if (drag.kind === "unadd") {
+      return node.closest("#supplyZone") ? "supplyZone" : null;
+    }
+    return node.closest("#panRight") ? "panRight" : null;
+  }
+
+  function overlayForZone(zone) {
+    if (zone === "takeZone") return el.takeOverlay;
+    if (zone === "supplyZone") return el.supplyOverlay;
+    return el.dropOverlay;
+  }
+
+  function setHoverZone(zone) {
+    const prev = drag.hoverZone;
+    el.panRight.classList.remove("drop-ready", "take-back");
+    el.takeZone.classList.remove("drop-ready");
+    el.supplyZone.classList.remove("drop-ready");
+    el.dropOverlay.hidden = true;
+    el.takeOverlay.hidden = true;
+    el.supplyOverlay.hidden = true;
+
+    drag.hoverZone = zone;
+    if (!zone) return;
+
+    if (zone === "takeZone") {
+      el.takeZone.classList.add("drop-ready");
+      el.takeOverlay.hidden = false;
+    } else if (zone === "supplyZone") {
+      el.supplyZone.classList.add("drop-ready");
+      el.supplyOverlay.hidden = false;
+    } else {
+      el.panRight.classList.add("drop-ready");
+      if (drag.kind === "return") {
+        el.panRight.classList.add("take-back");
+      }
+      el.dropOverlay.hidden = false;
+    }
+    overlayForZone(zone).textContent = overlayText(zone);
+
+    if (prev && prev !== zone) {
+      // 类名已统一重置，无需额外处理
+    }
+  }
+
+  function overlayText(zone) {
+    if (drag.kind === "add") return `松手添上 ${drag.batchCount} 个`;
+    if (drag.kind === "unadd") return `松手放回 ${drag.batchCount} 个`;
+    if (drag.kind === "return") return `松手放回 ${drag.batchCount} 个`;
+    return zone === "takeZone" ? `松手拿走 ${drag.batchCount} 个` : "松开放回去";
+  }
+
+  function snapGhost(ghost, zone) {
+    const target = zone === "takeZone"
+      ? el.takeZone
+      : zone === "supplyZone"
+        ? el.weightGrid
+        : el.panRight.querySelector(".pan-bowl");
+    const rect = target.getBoundingClientRect();
+    window.requestAnimationFrame(() => {
+      ghost.classList.add("snapping");
+      ghost.style.left = `${rect.left + rect.width / 2}px`;
+      ghost.style.top = `${rect.top + rect.height / 2}px`;
+    });
+    window.setTimeout(() => ghost.remove(), 220);
+  }
+
+  function onPointerDown(event) {
+    if (isSuccess || drag) return;
+
+    const unitButton = event.target.closest("[data-unit]");
+    if (!unitButton) return;
+
+    const unitType = unitButton.dataset.unit;
+    let kind = null;
+    let source = null;
+
+    if (currentQuestion.op === "add") {
+      if (unitType === "supply") { kind = "add"; source = unitButton; }
+      else if (unitType === "added") { kind = "unadd"; source = unitButton; }
+    } else {
+      if (unitType === "taken") { kind = "return"; source = unitButton; }
+      else if (unitType === "removable") { kind = "remove"; source = unitButton; }
+    }
+
+    if (!source) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    const uid = Number(source.dataset.uid);
+    const pickedSet =
+      kind === "remove" ? pickedRight :
+      kind === "return" ? pickedTaken :
+      kind === "add" ? pickedSupply : pickedAdded;
+    const batchCount = pickedSet.has(uid) ? pickedSet.size : 1;
+
+    event.preventDefault();
+    drag = {
+      pointerId: event.pointerId,
+      kind,
+      batchCount,
+      source,
+      startX: event.clientX,
+      startY: event.clientY,
+      active: false,
+      ghost: null,
+      hoverZone: null
+    };
+    source.classList.add("dragging");
+  }
+
+  function onPointerMove(event) {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    event.preventDefault();
+
+    const distance = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+    if (!drag.active && distance < DRAG_THRESHOLD) return;
+
+    if (!drag.active) {
+      drag.active = true;
+      drag.ghost = createGhost(drag.kind);
+    }
+
+    drag.ghost.style.left = `${event.clientX}px`;
+    drag.ghost.style.top = `${event.clientY}px`;
+    setHoverZone(landingAt(event.clientX, event.clientY));
+  }
+
+  function onPointerUp(event) {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    event.preventDefault();
+
+    const current = drag;
+    const landingZone = current.active
+      ? landingAt(event.clientX, event.clientY) || current.hoverZone
+      : null;
+    drag = null;
+
+    current.source.classList.remove("dragging");
+
+    if (!current.active) {
+      togglePick(current.kind, Number(current.source.dataset.uid));
+      return;
+    }
+
+    if (current.ghost) {
+      if (landingZone) {
+        snapGhost(current.ghost, landingZone);
+      } else {
+        current.ghost.remove();
+      }
+    }
+    clearDragVisuals();
+
+    if (landingZone && !isSuccess) {
+      applyLanding(current.kind, current.weight, landingZone, current.batchCount);
+    }
+  }
+
+  function onPointerCancel(event) {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    clearDragVisuals();
+    drag = null;
+  }
+
+  function applyLanding(kind, weight, zone, batchCount) {
+    const count = batchCount || 1;
+    if (kind === "add" && zone === "panRight") {
+      const add = Math.min(count, MAX_NUMBER - addedCount);
+      if (add > 0) {
+        addedCount += add;
+        clearPicks();
+        refresh();
+        showFeedback(`一次添上 ${add} 个，右边现在 ${rightCount()} 个。`);
+        markLastUnit(el.rightUnits, ".unit-w.added");
+      }
+      return;
+    }
+    if (kind === "unadd" && zone === "supplyZone") {
+      const giveBack = Math.min(count, addedCount);
+      if (giveBack > 0) {
+        addedCount -= giveBack;
+        clearPicks();
+        refresh();
+        showFeedback(`一次放回 ${giveBack} 个，右边现在 ${rightCount()} 个。`);
+        markLastUnit(el.weightGrid, ".unit-w.supply");
+      }
+      return;
+    }
+    if (kind === "remove" && zone === "takeZone") {
+      const take = Math.min(count, currentQuestion.rightKnown - removedCount);
+      if (take > 0) {
+        removedCount += take;
+        clearPicks();
+        refresh();
+        showFeedback(`一次拿走 ${take} 个，一共拿走 ${removedCount} 个。`);
+        markLastUnit(el.takeStack, ".unit-w.taken");
+      }
+      return;
+    }
+    if (kind === "return" && zone === "panRight") {
+      const giveBack = Math.min(count, removedCount);
+      if (giveBack > 0) {
+        removedCount -= giveBack;
+        clearPicks();
+        refresh();
+        showFeedback(`一次放回 ${giveBack} 个，拿走的还剩 ${removedCount} 个。`);
+        markLastUnit(el.rightUnits, ".unit-w.removable");
+      }
+    }
+  }
+
+  function clearPicks() {
+    pickedRight.clear();
+    pickedTaken.clear();
+    pickedSupply.clear();
+    pickedAdded.clear();
+  }
+
+  function togglePick(kind, uid) {
+    if (isSuccess || !Number.isInteger(uid) || uid < 0) return;
+    const picked =
+      kind === "remove" ? pickedRight :
+      kind === "return" ? pickedTaken :
+      kind === "add" ? pickedSupply : pickedAdded;
+    if (picked.has(uid)) picked.delete(uid);
+    else picked.add(uid);
+    refresh();
+  }
+
+  function showFeedback(message) {
+    el.placedFeedback.textContent = message;
+    el.placedFeedback.hidden = false;
+    el.placedFeedback.classList.remove("show");
+    void el.placedFeedback.offsetWidth;
+    el.placedFeedback.classList.add("show");
+
+    placementNotice = message;
+    updateStatus();
+
+    window.clearTimeout(feedbackTimer);
+    feedbackTimer = window.setTimeout(clearPlacementFeedback, 1700);
+  }
+
+  function clearPlacementFeedback() {
+    window.clearTimeout(feedbackTimer);
+    el.placedFeedback.classList.remove("show");
+    el.placedFeedback.hidden = true;
+    placementNotice = "";
+    if (!isSuccess) {
+      updateStatus();
+    }
+  }
+
+  function refresh() {
+    detectSuccess();
+    renderMapping();
+    renderEquation();
+    renderWeights();
+    renderSelections();
+    updateBalance();
+    updateStatus();
+    syncDisabled();
+  }
+
+  function bindEvents() {
+    // 砝码只支持按住拖动，不绑定 click
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("pointermove", onPointerMove);
+    document.addEventListener("pointerup", onPointerUp);
+    document.addEventListener("pointercancel", onPointerCancel);
+
+    el.numberGrid.addEventListener("click", (event) => {
+      const card = event.target.closest("[data-number]");
+      if (!card || isSuccess) return;
+      const number = Number(card.dataset.number);
+      selectedNumber = selectedNumber === number ? null : number;
+      refresh();
+    });
+
+    el.rotateFlip.addEventListener("click", () => {
+      landscapeAngle = landscapeAngle === 90 ? -90 : 90;
+      fitScreen();
+    });
+
+    el.resetButton.addEventListener("click", resetAttempt);
+
+    el.nextButton.addEventListener("click", () => {
+      loadQuestion(makeQuestion());
+    });
+
+    window.addEventListener("resize", handleViewportChange);
+    window.addEventListener("orientationchange", () => {
+      window.setTimeout(handleViewportChange, 150);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", handleViewportChange);
+    }
+  }
+
+  function resetAttempt() {
+    addedCount = 0;
+    removedCount = 0;
+    selectedNumber = null;
+    isSuccess = false;
+    clearPicks();
+    clearDragVisuals();
+    clearPlacementFeedback();
+    clearConfetti();
+    // 下一题始终可用，学生可跳过当前题
+    el.nextButton.hidden = false;
+    refresh();
+  }
+
+  function loadQuestion(question) {
+    currentQuestion = { ...question };
+    lastQuestionKey = questionKey(question);
+    resetAttempt();
+  }
+
+  function detectSuccess() {
+    if (isSuccess) return;
+    if (isBalanced() && selectedNumber === currentQuestion.unknown) {
+      isSuccess = true;
+      clearPlacementFeedback();
+      el.nextButton.hidden = false;
+      celebrate();
+    }
+  }
+
+  function renderMapping() {
+    const isSub = currentQuestion.op === "sub";
+    el.typeBadge.textContent = currentQuestion.typeLabel;
+    el.questionTip.textContent = currentQuestion.tip;
+    el.takeZone.hidden = !isSub;
+    el.supplyZone.hidden = isSub;
+    el.stepOneTitle.textContent = isSub ? "从右边拿走砝码" : "往右边添砝码";
+    el.stepOneMini.textContent = "点选 / 拖动";
+  }
+
+  function renderEquation() {
+    const slotText = selectedNumber === null ? "？" : String(selectedNumber);
+    const slot = `<span class="slot${selectedNumber === null ? "" : " filled"}">${slotText}</span>`;
+    const left = currentQuestion.leftValue;
+    const right = currentQuestion.equationKnown;
+
+    const equationHtml = {
+      addFirst: `${left} = ${slot} + ${right}`,
+      addLast: `${left} = ${right} + ${slot}`,
+      sub: `${left} = ${right} - ${slot}`
+    }[currentQuestion.blank];
+
+    el.equation.innerHTML = equationHtml;
+    el.equation.classList.toggle("success", isSuccess);
+    el.equation.classList.toggle(
+      "wrong",
+      !isSuccess && isBalanced() && selectedNumber !== null &&
+        selectedNumber !== currentQuestion.unknown
+    );
+  }
+
+  function renderWeights() {
+    const left = leftCount();
+    el.leftUnits.innerHTML = unitRow(left, "fixed");
+    el.leftTotal.textContent = `${left} 个`;
+
+    if (currentQuestion.op === "add") {
+      const known = currentQuestion.rightKnown;
+      const added = addedValue();
+      el.rightUnits.innerHTML =
+        unitRow(known, "fixed") + unitRowInteractive(added, "added", "added");
+      el.weightGrid.innerHTML = unitRowInteractive(
+        MAX_NUMBER - added, "supply", "supply"
+      );
+      el.rightTotal.textContent = `${rightCount()} 个`;
+      el.takeStack.innerHTML = "";
+    } else {
+      const remaining = rightCount();
+      el.rightUnits.innerHTML = unitRowInteractive(remaining, "removable", "removable");
+      el.takeStack.innerHTML = unitRowInteractive(removedCount, "taken", "taken");
+      el.rightTotal.textContent = `${remaining} 个`;
+    }
+  }
+
+  function renderSelections() {
+    el.numberGrid.querySelectorAll("[data-number]").forEach((card) => {
+      card.classList.toggle("selected", Number(card.dataset.number) === selectedNumber);
+    });
+  }
+
+  function updateBalance() {
+    const left = leftCount();
+    const right = rightCount();
+
+    let angle = -(left - right) * 1.1;
+    angle = Math.max(-8.5, Math.min(8.5, angle));
+
+    const radians = angle * (Math.PI / 180);
+    const halfBeam = (el.beam.offsetWidth || 520) / 2;
+    const leftY = -halfBeam * Math.sin(radians);
+    const rightY = halfBeam * Math.sin(radians);
+
+    el.beam.style.setProperty("--tilt", `${angle.toFixed(2)}deg`);
+    el.panLeft.style.setProperty("--y", `${leftY.toFixed(1)}px`);
+    el.panRight.style.setProperty("--y", `${rightY.toFixed(1)}px`);
+
+    el.balanceState.classList.remove("balanced", "left-heavy", "right-heavy");
+
+    if (left === right) {
+      el.balanceState.textContent = "平衡啦";
+      el.balanceState.classList.add("balanced");
+    } else if (currentQuestion.op === "sub") {
+      el.balanceState.textContent = right > left
+        ? "右边重，继续拿走"
+        : "拿多了，放回去一些";
+      el.balanceState.classList.add(right > left ? "right-heavy" : "left-heavy");
+    } else if (left > right) {
+      el.balanceState.textContent = "右边轻，添加一些砝码";
+      el.balanceState.classList.add("left-heavy");
+    } else {
+      el.balanceState.textContent = "右边重，拿掉一些砝码";
+      el.balanceState.classList.add("right-heavy");
+    }
+  }
+
+  function updateStatus() {
+    el.statusBox.classList.remove("success", "wrong");
+    if (isSuccess) {
+      el.statusBox.textContent = "太棒了！全对啦";
+      el.statusBox.classList.add("success");
+      return;
+    }
+
+    const weightChosen = currentQuestion.op === "add"
+      ? addedCount > 0
+      : removedCount > 0;
+    const numberChosen = selectedNumber !== null;
+    const balanced = isBalanced();
+
+    if (placementNotice) {
+      el.statusBox.textContent = placementNotice;
+      return;
+    }
+    if (!weightChosen) {
+      el.statusBox.textContent = numberChosen
+        ? currentQuestion.op === "sub"
+          ? "数字卡填好了，现在从右盘拿走砝码。"
+          : "数字卡填好了，现在拖砝码到右盘。"
+        : currentQuestion.baseHint;
+      return;
+    }
+    if (!balanced) {
+      if (currentQuestion.op === "sub") {
+        el.statusBox.textContent = rightCount() > leftCount()
+          ? `右边还重 ${rightCount() - leftCount()} 个，继续拿走。`
+          : `拿多了 ${leftCount() - rightCount()} 个，从框里拖回去一些。`;
+      } else {
+        el.statusBox.textContent = leftCount() > rightCount()
+          ? `右边还差 ${leftCount() - rightCount()} 个，添加一些砝码。`
+          : `右边多了 ${rightCount() - leftCount()} 个，拿掉一些砝码。`;
+      }
+      return;
+    }
+    if (!numberChosen) {
+      el.statusBox.textContent = "两边一样多啦，点一张数字卡。";
+      return;
+    }
+    el.statusBox.textContent = "数字不对，换一张试试。";
+    el.statusBox.classList.add("wrong");
+  }
+
+  function syncDisabled() {
+    el.numberGrid.querySelectorAll("button").forEach((button) => {
+      button.disabled = isSuccess;
+    });
+  }
+
+  function celebrate() {
+    clearConfetti();
+    const colors = ["#3b82f6", "#f59e0b", "#22c55e", "#ef4444", "#facc15", "#a855f7"];
+
+    for (let index = 0; index < 90; index += 1) {
+      const piece = document.createElement("span");
+      piece.className = "confetti-piece";
+      piece.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+      piece.style.backgroundColor = colors[index % colors.length];
+      piece.style.setProperty("--drift", `${((Math.random() - 0.5) * 220).toFixed(0)}px`);
+      piece.style.animationDelay = `${(Math.random() * 0.45).toFixed(2)}s`;
+      piece.style.animationDuration = `${(1.8 + Math.random() * 1.6).toFixed(2)}s`;
+      el.confetti.appendChild(piece);
+    }
+
+    window.clearTimeout(confettiTimer);
+    confettiTimer = window.setTimeout(clearConfetti, 3800);
+  }
+
+  function clearConfetti() {
+    window.clearTimeout(confettiTimer);
+    el.confetti.innerHTML = "";
+  }
+
+  buildGrids();
+  bindEvents();
+  handleViewportChange();
+  loadQuestion(currentQuestion);
+})();
+
+</script>
+</body>
+</html>
