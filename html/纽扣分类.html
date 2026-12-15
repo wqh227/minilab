@@ -10,7 +10,7 @@
     margin:0;
     font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
     background:linear-gradient(160deg,#fff3d6 0%,#ffe0b2 55%,#ffcdd2 100%);
-    color:#4e342e;min-height:100vh;overflow-x:hidden;
+    color:#4e342e;min-height:100vh;overflow-x:hidden;overscroll-behavior-y:contain;
   }
   .app{max-width:1260px;margin:0 auto;padding:10px 12px 12px;}
   header{text-align:center;margin-bottom:6px;}
@@ -31,7 +31,7 @@
 
   .stageWrap{overflow:hidden;margin:0 auto;position:relative;border-radius:24px;}
   .stage{width:1200px;height:580px;position:relative;transform-origin:top left;
-    border-radius:22px;overflow:hidden;box-shadow:0 12px 30px rgba(80,40,0,.25);touch-action:none;}
+    border-radius:22px;overflow:hidden;box-shadow:0 12px 30px rgba(80,40,0,.25);}
   .wall{position:absolute;inset:0;background:linear-gradient(#fff7e8,#ffe6c4);}
   .wall::after{content:"";position:absolute;inset:0;
     background-image:radial-gradient(#ffcc80 2.2px,transparent 2.2px);
@@ -78,8 +78,10 @@
   .dragClone svg{width:100%;height:100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3));}
 
   @media (max-width:760px){
+    .app{padding:8px 12px 8px;}
+    header{margin-bottom:4px;}
     h1{font-size:32px;letter-spacing:3px;text-shadow:2px 3px 0 #ffcc80,4px 5px 0 #ffe0b2;}
-    #sortBtns{gap:12px;margin-top:12px;}
+    #sortBtns{gap:12px;margin-top:10px;}
     #sortBtns button{padding:12px 20px;font-size:18px;min-height:48px;}
   }
   @media (max-height:500px){
@@ -380,22 +382,22 @@ function applyLayout(){
   }else{
     // 竖屏：4 列 3 行，两个盒子上下排列
     const stageW=appW;
-    const btnSize=Math.max(60,Math.min(76,Math.floor(stageW/5.2)));
-    const gap=8,cols=4,rows=3;
+    const btnSize=Math.max(58,Math.min(66,Math.floor(stageW/5.7)));
+    const gap=6,cols=4,rows=3;
     const gridW=cols*btnSize+(cols-1)*gap;
     const gridLeft=Math.max(8,(stageW-gridW)/2);
-    const gridTop=10,gridH=rows*btnSize+(rows-1)*gap;
-    const barTop=gridTop+gridH+10,barH=34;
-    const zoneGap=12,zoneW=stageW-24,zoneH=156;
-    const zoneTop=barTop+barH+10;
-    const stageH=zoneTop+zoneH*2+zoneGap+10;
+    const gridTop=6,gridH=rows*btnSize+(rows-1)*gap;
+    const barTop=gridTop+gridH+6,barH=30;
+    const zoneGap=8,zoneW=stageW-24,zoneH=130;
+    const zoneTop=barTop+barH+6;
+    const stageH=zoneTop+zoneH*2+zoneGap+6;
     stage.style.width=stageW+'px'; stage.style.height=stageH+'px'; stage.style.transform='none';
     stageWrap.style.width=sortBtns.style.width=stageW+'px'; stageWrap.style.height=stageH+'px';
     setBtnPositions({size:btnSize,left:gridLeft,top:gridTop,cols,gapX:gap,gapY:gap});
     setZones({roundTop:0,bar:{left:12,width:stageW-24,top:barTop,height:barH,font:16},
-      zoneW,zoneH,headH:34,headFont:15,bodyGap:4,
+      zoneW,zoneH,headH:28,headFont:14,bodyGap:2,
       zones:[{left:12,top:zoneTop},{left:12,top:zoneTop+zoneH+zoneGap}]});
-    L={size:48,left:10,top:6,cols:6,gapX:6,gapY:6};
+    L={size:42,left:8,top:4,cols:6,gapX:4,gapY:4};
   }
   reflowAll();
 }
