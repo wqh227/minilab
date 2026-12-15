@@ -36,7 +36,7 @@
             right: 20px;
             z-index: 3;
         }
-        #autoMoveBtn,#clearBtn {
+        #autoMoveBtn,#clearBtn,#hideWindowBtn {
             padding: 11px 22px;
             margin-left: 10px;
             background: linear-gradient(135deg, #43a5f0, #2980b9);
@@ -53,7 +53,15 @@
             background: linear-gradient(135deg, #7f8c9b, #576574);
             box-shadow: 0 6px 16px rgba(87, 101, 116, .32);
         }
-        #autoMoveBtn:hover,#clearBtn:hover {
+        #hideWindowBtn {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            box-shadow: 0 6px 16px rgba(230, 126, 34, .32);
+        }
+        #hideWindowBtn.is-hidden {
+            background: linear-gradient(135deg, #27ae60, #1e8449);
+            box-shadow: 0 6px 16px rgba(39, 174, 96, .32);
+        }
+        #autoMoveBtn:hover,#clearBtn:hover,#hideWindowBtn:hover {
             transform: translateY(-2px);
             filter: brightness(1.06);
             box-shadow: 0 10px 22px rgba(0, 0, 0, .2);
@@ -80,7 +88,7 @@
     <div id="instructions">
         <h3>窗户平行移动演示</h3>
         <p>点击并拖动窗户可以左右移动。窗户会沿着轨道平移，移动后会留下移动轨迹。</p>
-        <p>点击"自动移动"按钮窗户将自动移动多次，点击"清除轨迹"按钮可以重置演示。</p>
+        <p>点击"自动移动"按钮窗户将自动移动多次，点击"隐藏窗户"可以只留下轨迹，点击"清除轨迹"按钮可以重置演示。</p>
     </div>
     <div id="container">
         <img id="background" src="../assets/images/ShardLondon2025_ZH-CN0722863055_1366x768.jpg" alt="风景背景">
@@ -88,6 +96,7 @@
         <canvas id="canvas"></canvas>
         <div id="controls">
             <button id="autoMoveBtn">自动移动</button>
+            <button id="hideWindowBtn">隐藏窗户</button>
             <button id="clearBtn">清除轨迹</button>
         </div>
     </div>
@@ -99,6 +108,8 @@
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
         const clearBtn = document.getElementById('clearBtn');
+        const hideWindowBtn = document.getElementById('hideWindowBtn');
+        let windowHidden = false; // 隐藏窗户时只保留轨迹
         
         // 窗户和轨道的属性（随视口动态计算）
         const trackHeight = 10;
@@ -246,12 +257,13 @@
                 drawWindow(pos, windowY, true);
             }
             
-            // 绘制当前窗户
-            drawWindow(windowX, windowY);
+            // 绘制当前窗户；隐藏时只保留轨迹
+            if (!windowHidden) drawWindow(windowX, windowY);
         }
         
         // 检查点是否在窗户内
         function isPointInWindow(x, y) {
+            if (windowHidden) return false;
             return x >= windowX && x <= windowX + windowWidth &&
                    y >= windowY && y <= windowY + windowHeight;
         }
@@ -410,6 +422,15 @@
         // 添加自动移动按钮事件监听器
         const autoMoveBtn = document.getElementById('autoMoveBtn');
         autoMoveBtn.addEventListener('click', autoMove);
+
+        // 隐藏/显示窗户：隐藏时只保留移动轨迹
+        hideWindowBtn.addEventListener('click', () => {
+            windowHidden = !windowHidden;
+            hideWindowBtn.textContent = windowHidden ? '显示窗户' : '隐藏窗户';
+            hideWindowBtn.classList.toggle('is-hidden', windowHidden);
+            if (windowHidden) isDragging = false;
+            draw();
+        });
         
         // 修改清除按钮事件，确保在自动移动时也能正常工作
         clearBtn.addEventListener('click', () => {
