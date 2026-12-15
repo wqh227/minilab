@@ -2,7 +2,15 @@
 
 **MiniLab** 是一个面向小学数学课堂的互动式教具平台，使用原生 HTML / CSS / JavaScript 构建，无需后端、无需安装，打开网页即可使用。平台把抽象的数与形变成看得见、拖得动、玩得懂的课堂实验，服务教师演示与学生自主探究。
 
-线上体验：[https://wqh227.github.io/minilab/](https://wqh227.github.io/minilab/)
+---
+
+## 👩‍🎓 普通用户使用说明
+
+无需下载代码，普通用户可直接通过浏览器访问 GitHub Pages 在线体验：
+
+👉 [点击这里立即使用 MiniLab 教具](https://wqh227.github.io/minilab/)
+
+支持电脑端与手机端，推荐使用 Chrome / Edge 获取最佳体验。
 
 ---
 
@@ -23,23 +31,13 @@
 
 ---
 
-## 👩‍🎓 普通用户使用说明
-
-无需下载代码，普通用户可直接通过浏览器访问 GitHub Pages 在线体验：
-
-👉 [点击这里立即使用 MiniLab 教具](https://wqh227.github.io/minilab/)
-
-支持电脑端与手机端，推荐使用 Chrome / Edge 获取最佳体验。
-
----
-
 ## 🧑‍🏫 应用场景
 
 - 🏫 小学数学课堂教学演示
 - 📱 学生自主探究与课后练习
 - 💻 信息技术课编程实践参考
 - 📊 远程教学互动演示
-- 🧠 STEM 项目式学习（PBL）
+- 🧠 STEM 项目式学习
 
 ---
 
@@ -48,7 +46,7 @@
 - HTML5 / CSS3 / 原生 JavaScript
 - Canvas（图形平移、操场面积等演示）
 - 本地资源：Tailwind CSS、Font Awesome（位于 `assets/css/`）
-- 部分模块借助 ChatGPT / Copilot / Trae 辅助生成构建
+- 部分模块借助 ChatGPT / Copilot / Trae / WorkBuddy 辅助生成构建
 - 无后端、无构建步骤，静态部署
 
 ---
