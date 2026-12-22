@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>加法表与乘法表</title>
+<style>
+    :root {
+        --ink: #16233c;
+        --muted: #64748b;
+        --line: #dbeafe;
+        --blue-deep: #0369a1;
+        --row: #fff7db;
+        --col: #e0f2fe;
+        --active: #ffe4a3;
+        --active-line: #f59e0b;
+        --green: #d9f0b3;
+        --yellow: #fff3b0;
+        --purple: #f3d9f7;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; overflow-x: hidden; }
+    body {
+        font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        color: var(--ink);
+        background: linear-gradient(160deg, #f0f9ff 0%, #f8fafc 60%, #fffbeb 100%);
+        min-height: 100vh;
+    }
+    .hero {
+        background: linear-gradient(125deg, #0c4a6e 0%, #0369a1 55%, #0ea5e9 100%);
+        color: #fff; padding: 22px 20px 52px;
+    }
+    .hero-inner { max-width: 860px; margin: 0 auto; }
+    .hero h1 { margin: 0 0 6px; font-size: clamp(26px, 5vw, 36px); letter-spacing: .5px; }
+    .hero p { margin: 0; color: #dbeafe; font-size: 14px; line-height: 1.6; }
+    .main { max-width: 860px; margin: -30px auto 0; padding: 0 16px 40px; position: relative; }
+    .card {
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 20px;
+        box-shadow: 0 14px 40px rgba(3, 105, 161, .12); padding: 20px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 19px; display: flex; align-items: center; gap: 9px; }
+    .tag {
+        font-size: 11px; font-weight: 700; color: #0f766e;
+        background: #e6f7f4; padding: 4px 10px; border-radius: 999px;
+    }
+
+    /* 顶部模式切换：普通模式 / 练习模式互斥显示 */
+    .view-switch {
+        display: flex; gap: 8px; background: #fff; border: 1px solid #e2e8f0;
+        border-radius: 14px; padding: 5px; margin-bottom: 14px;
+        box-shadow: 0 6px 18px rgba(3,105,161,.08);
+    }
+    .view-btn {
+        flex: 1; border: none; border-radius: 10px; padding: 11px 10px;
+        background: transparent; color: var(--muted); font: inherit;
+        font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    .view-btn.active { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff; box-shadow: 0 4px 12px rgba(2,132,199,.28); }
+    .view-hidden { display: none !important; }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .tabs { display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 12px; gap: 4px; }
+    .tab {
+        border: none; background: transparent; padding: 9px 20px; border-radius: 9px;
+        font: inherit; font-size: 15px; font-weight: 800; color: var(--muted); cursor: pointer;
+    }
+    .tab.active { background: #fff; color: var(--blue-deep); box-shadow: 0 3px 10px rgba(3,105,161,.14); }
+    .btn {
+        border: none; border-radius: 11px; padding: 10px 18px; font: inherit;
+        font-size: 14px; font-weight: 800; cursor: pointer;
+        transition: transform .15s ease, filter .15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff; box-shadow: 0 6px 16px rgba(2,132,199,.3); }
+    .btn-next { background: linear-gradient(135deg, #43a5f0, #2980b9); color: #fff; box-shadow: 0 6px 16px rgba(41,128,185,.3); }
+    .btn-ghost { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .spacer { flex: 1; }
+    .mode-desc { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    .math-table {
+        width: 100%; max-width: 540px; margin: 0 auto;
+        border-collapse: separate; border-spacing: 4px; table-layout: fixed;
+    }
+    .math-table th, .math-table td {
+        height: 46px; text-align: center; border-radius: 9px;
+        font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums;
+        transition: background .15s ease, box-shadow .15s ease, transform .15s ease;
+    }
+    .math-table th { background: #bae6fd; color: #075985; border: 1px solid #7dd3fc; }
+    .math-table th.corner { background: #7dd3fc; color: #fff; font-size: 20px; }
+    .math-table td {
+        background: #f8fafc; color: #cbd5e1; border: 1px solid #e2e8f0; cursor: pointer;
+        user-select: none;
+    }
+    .math-table td:hover { background: #f0f9ff; color: var(--blue-deep); }
+    .math-table td.has-val { color: var(--ink); }
+    .math-table td.ex-green { background: var(--green); color: #365314; }
+    .math-table td.ex-yellow { background: var(--yellow); color: #854d0e; }
+    .math-table td.ex-purple { background: var(--purple); color: #701a75; }
+    .math-table td.row-hi { background: var(--row); }
+    .math-table td.col-hi { background: var(--col); }
+    .math-table th.row-hi { background: #fde68a; color: #92400e; box-shadow: 0 0 0 2px #f59e0b; }
+    .math-table th.col-hi { background: #7dd3fc; color: #075985; box-shadow: 0 0 0 2px #0ea5e9; }
+    .math-table td.active {
+        background: var(--active) !important; color: #92400e !important;
+        box-shadow: 0 0 0 3px var(--active-line), 0 6px 14px rgba(245,158,11,.25);
+        transform: scale(1.06); font-size: 20px;
+    }
+
+    .equation-card {
+        margin-top: 16px; padding: 14px 18px; border-radius: 16px;
+        background: linear-gradient(120deg, #eff6ff, #fffbeb);
+        border: 1px solid #bfdbfe; text-align: center;
+    }
+    .eq-title { font-size: 13px; color: var(--muted); font-weight: 700; }
+    .eq-main {
+        position: relative; display: inline-block; margin: 6px 0;
+        font-size: clamp(26px, 6vw, 38px); font-weight: 900;
+        color: var(--blue-deep); letter-spacing: 1px;
+    }
+    .eq-main.pop { animation: surprise .6s cubic-bezier(.2, .9, .25, 1.2); }
+    .eq-main.pop::before, .eq-main.pop::after {
+        content: "✦"; position: absolute; top: -4px; color: #f59e0b;
+        font-size: 22px; animation: sparkle .65s ease-out forwards;
+    }
+    .eq-main.pop::before { left: -22px; }
+    .eq-main.pop::after { right: -22px; animation-delay: .08s; }
+    @keyframes surprise {
+        0% { transform: scale(.55) rotate(-5deg); opacity: .25; }
+        55% { transform: scale(1.22) rotate(2deg); opacity: 1; }
+        100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    @keyframes sparkle {
+        0% { transform: scale(.2) rotate(0); opacity: 0; }
+        50% { transform: scale(1.4) rotate(80deg); opacity: 1; }
+        100% { transform: scale(.8) rotate(140deg); opacity: 0; }
+    }
+    .math-table td.active.pop { animation: cellPop .55s ease; }
+    @keyframes cellPop {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.22); box-shadow: 0 0 0 5px rgba(245,158,11,.35); }
+        100% { transform: scale(1.06); }
+    }
+    .eq-detail { font-size: 14px; color: #475569; line-height: 1.7; font-weight: 600; }
+    .eq-visual { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: flex-end; }
+    .dot-group { display: flex; flex-wrap: wrap; gap: 3px; max-width: 120px; padding: 5px 7px; border-radius: 10px; background: rgba(255,255,255,.85); border: 1px solid #e2e8f0; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .dot.a { background: #38bdf8; }
+    .dot.b { background: #fbbf24; }
+
+    .discover { margin-top: 16px; padding: 14px 18px; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0; }
+    .discover h3 { margin: 0 0 8px; font-size: 15px; color: #0f766e; }
+    .discover ul { margin: 0; padding-left: 20px; font-size: 13px; color: #475569; line-height: 1.9; }
+
+    /* 补全表格练习 */
+    .puzzle-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .puzzle-head h2 { margin: 0; }
+    .puzzle-tabs { display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 11px; gap: 4px; }
+    .puzzle-tab {
+        border: none; background: transparent; padding: 7px 15px; border-radius: 8px;
+        font: inherit; font-size: 13px; font-weight: 800; color: var(--muted); cursor: pointer;
+    }
+    .puzzle-tab.active { background: #fff; color: var(--blue-deep); box-shadow: 0 3px 10px rgba(3,105,161,.14); }
+    .puzzle-desc { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .puzzle-wrap { display: flex; justify-content: center; margin-top: 10px; }
+    .puzzle-table {
+        width: min(100%, 340px); border-collapse: separate; border-spacing: 6px; table-layout: fixed;
+    }
+    .puzzle-table th, .puzzle-table td {
+        width: 25%; height: 62px; text-align: center; border-radius: 12px;
+        font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums;
+    }
+    .puzzle-table th { background: #cce7ff; color: #075985; border: 1px solid #7dd3fc; }
+    .puzzle-table th.corner { background: #7dd3fc; color: #fff; }
+    .puzzle-table td { background: #f8fafc; border: 2px solid #cbd5e1; }
+    .puzzle-table td.given { background: #e6f7f4; color: #0f766e; border-color: #99e2d8; }
+    .puzzle-table td input {
+        width: 100%; height: 100%; border: none; outline: none; background: transparent;
+        text-align: center; font: inherit; font-size: 21px; font-weight: 800;
+        color: var(--blue-deep);
+    }
+    .puzzle-table td.active { background: #fff; border-color: #0d9488; box-shadow: inset 0 0 0 1px #0d9488; }
+    .puzzle-table td.ok { background: #f0fdf4; border-color: #86efac; }
+    .puzzle-table td.bad { background: #fef2f2; border-color: #fca5a5; }
+    .puzzle-result {
+        margin-top: 12px; padding: 10px 14px; border-radius: 12px; display: none;
+        font-size: 14px; font-weight: 800; text-align: center;
+    }
+    .puzzle-result.show { display: block; }
+    .puzzle-result.ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .puzzle-result.bad { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .puzzle-result.warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+
+    /* 屏幕数字键盘：与幻方一致，放在练习卡片底部平铺 */
+    .keypad-bar { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+    .keypad { display: grid; grid-template-columns: repeat(10, 1fr) repeat(3, 1.35fr); gap: 8px; }
+    .key-btn {
+        height: 54px; border: 1px solid #e2e8f0; border-radius: 12px;
+        background: #f8fafc; color: var(--ink); font: inherit;
+        font-size: 22px; font-weight: 800; cursor: pointer;
+        box-shadow: 0 3px 0 rgba(15, 23, 42, .06);
+        transition: transform .12s ease, background .15s ease;
+    }
+    .key-btn:hover { background: #e0f2fe; border-color: #7dd3fc; color: var(--blue-deep); }
+    .key-btn:active { transform: translateY(2px); box-shadow: none; }
+    .key-btn.key-nav { background: #f1f5f9; font-size: 14px; color: #475569; }
+    .pad-status {
+        margin-top: 8px; min-height: 20px; text-align: center;
+        font-size: 13px; color: var(--muted); font-weight: 600;
+    }
+    .pad-status.ok { color: #15803d; font-weight: 800; }
+
+    @media (max-width: 640px) {
+        .hero { padding: 18px 16px 46px; }
+        .main { padding: 0 12px 36px; }
+        .card { padding: 14px; }
+        .toolbar { gap: 8px; }
+        .tab { padding: 8px 14px; font-size: 14px; }
+        .btn { padding: 9px 12px; font-size: 13px; }
+        .math-table { border-spacing: 2px; }
+        .math-table th, .math-table td { height: 34px; font-size: 13px; border-radius: 6px; }
+        .math-table th.corner { font-size: 15px; }
+        .math-table td.active { font-size: 15px; }
+        .eq-main { font-size: 28px; }
+        .dot { width: 7px; height: 7px; }
+        .dot-group { max-width: 92px; }
+        .puzzle-table { border-spacing: 4px; }
+        .puzzle-table th, .puzzle-table td { height: 50px; font-size: 18px; border-radius: 8px; }
+        .puzzle-table td input { font-size: 18px; }
+        .keypad-bar { display: none !important; } /* 手机用系统数字键盘，不显示网页虚拟键盘 */
+        .toolbar .btn { flex: 1 1 auto; }
+    }
+</style>
+</head>
+<body>
+<header class="hero">
+    <div class="hero-inner">
+        <h1>加法表与乘法表</h1>
+        <p>看表格、找规律、补全表格，一起把加法和乘法算得又快又准。</p>
+    </div>
+</header>
+
+<main class="main">
+    <div class="view-switch" id="viewSwitch">
+        <button class="view-btn active" data-view="normal" id="normalModeBtn" type="button">普通模式</button>
+        <button class="view-btn" data-view="practice" id="practiceModeBtn" type="button">练习模式</button>
+    </div>
+
+    <!-- 普通模式 -->
+    <section class="card" id="normalView">
+        <div class="toolbar">
+            <div class="tabs">
+                <button class="tab active" data-mode="add" type="button">加法表</button>
+                <button class="tab" data-mode="mul" type="button">乘法表</button>
+            </div>
+            <button class="btn btn-primary" id="randomBtn" type="button">随机出题</button>
+            <button class="btn btn-ghost" id="showAllBtn" type="button">显示全部</button>
+            <button class="btn btn-ghost" id="resetBtn" type="button">重新填表</button>
+        </div>
+        <p class="mode-desc" id="modeDesc"></p>
+
+        <div class="table-wrap">
+            <table class="math-table" id="mathTable" aria-label="加法乘法表"></table>
+        </div>
+
+        <div class="equation-card">
+            <div class="eq-title" id="eqTitle">点一个格子试试</div>
+            <div class="eq-main" id="eqMain">? + ? = ?</div>
+            <div class="eq-detail" id="eqDetail">横向是行数，竖向是列数，交叉格就是答案。</div>
+            <div class="eq-visual" id="eqVisual"></div>
+        </div>
+
+        <div class="discover">
+            <h3>你有什么发现？</h3>
+            <ul id="discoverList"></ul>
+        </div>
+    </section>
+
+    <!-- 练习模式 -->
+    <section class="card puzzle-card view-hidden" id="practiceView">
+        <div class="puzzle-head">
+            <h2>补全表格练习 <span class="tag" id="puzzleRound">第 1 题</span></h2>
+            <div class="puzzle-tabs">
+                <button class="puzzle-tab active" data-pmode="add" type="button">加法表</button>
+                <button class="puzzle-tab" data-pmode="mul" type="button">乘法表</button>
+            </div>
+        </div>
+        <p class="puzzle-desc" id="puzzleDesc"></p>
+        <div class="toolbar">
+            <button class="btn btn-next" id="puzzleNextBtn" type="button">下一题</button>
+            <button class="btn btn-ghost" id="puzzleResetBtn" type="button">重置</button>
+            <span class="spacer"></span>
+            <button class="btn btn-primary" id="puzzleCheckBtn" type="button">检查答案</button>
+        </div>
+
+        <div class="puzzle-wrap">
+            <table class="puzzle-table" id="puzzleTable" aria-label="补全表格练习"></table>
+        </div>
+        <div class="puzzle-result" id="puzzleResult"></div>
+
+        <!-- 屏幕数字键盘：练习模式电脑端使用，与幻方一致 -->
+        <div class="keypad-bar" id="keypadBar">
+            <div class="keypad" id="keypad">
+                <button class="key-btn" data-num="1" type="button">1</button>
+                <button class="key-btn" data-num="2" type="button">2</button>
+                <button class="key-btn" data-num="3" type="button">3</button>
+                <button class="key-btn" data-num="4" type="button">4</button>
+                <button class="key-btn" data-num="5" type="button">5</button>
+                <button class="key-btn" data-num="6" type="button">6</button>
+                <button class="key-btn" data-num="7" type="button">7</button>
+                <button class="key-btn" data-num="8" type="button">8</button>
+                <button class="key-btn" data-num="9" type="button">9</button>
+                <button class="key-btn" data-num="0" type="button">0</button>
+                <button class="key-btn key-nav" id="prevCellBtn" type="button">上一格</button>
+                <button class="key-btn key-nav" id="clearCellBtn" type="button">清除</button>
+                <button class="key-btn key-nav" id="nextCellBtn" type="button">下一格</button>
+            </div>
+            <div class="pad-status" id="padStatus">点格子后按数字填入</div>
+        </div>
+    </section>
+</main>
+
+<script>
+(function () {
+    const normalView = document.getElementById('normalView');
+    const practiceView = document.getElementById('practiceView');
+    let currentView = 'normal';
+
+    function switchView(v) {
+        currentView = v;
+        normalView.classList.toggle('view-hidden', v !== 'normal');
+        practiceView.classList.toggle('view-hidden', v !== 'practice');
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+        if (v === 'practice') setPadStatus('点格子后按数字填入（可填两位数）');
+    }
+    document.querySelectorAll('.view-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+
+    // ===== 普通模式：9×9 表格，两步揭晓 =====
+    const table = document.getElementById('mathTable');
+    const modeDesc = document.getElementById('modeDesc');
+    const eqTitle = document.getElementById('eqTitle');
+    const eqMain = document.getElementById('eqMain');
+    const eqDetail = document.getElementById('eqDetail');
+    const eqVisual = document.getElementById('eqVisual');
+    const discoverList = document.getElementById('discoverList');
+
+    let mode = 'add';
+    let revealed = new Set();
+    let selected = null; // {r, c}
+    let cellEls = {}, rowHeads = {}, colHeads = {};
+
+    // 参考图中的示例格：绿色对角线，黄色/紫色为交换位置结果相同的两对
+    const EXAMPLES = {
+        add: {
+            diag: [1,2,3,4,5,6,7,8,9],
+            yellow: [[3,5],[5,3]],
+            purple: [[3,7],[7,3]]
+        },
+        mul: {
+            diag: [1,2,3,4,5,6,7,8,9],
+            yellow: [[3,5],[5,3]],
+            purple: [[3,7],[7,3]]
+        }
+    };
+
+    function calc(r, c) { return mode === 'add' ? r + c : r * c; }
+    function symbol() { return mode === 'add' ? '+' : '×'; }
+    function key(r, c) { return r + '-' + c; }
+    function exampleClass(r, c) {
+        const ex = EXAMPLES[mode];
+        if (r === c && ex.diag.indexOf(r) >= 0) return 'ex-green';
+        if (ex.yellow.some(p => p[0] === r && p[1] === c)) return 'ex-yellow';
+        if (ex.purple.some(p => p[0] === r && p[1] === c)) return 'ex-purple';
+        return '';
+    }
+    function isExample(r, c) { return exampleClass(r, c) !== ''; }
+
+    function buildTable() {
+        table.innerHTML = '';
+        cellEls = {}; rowHeads = {}; colHeads = {};
+
+        const thead = document.createElement('thead');
+        const htr = document.createElement('tr');
+        const corner = document.createElement('th');
+        corner.className = 'corner';
+        corner.textContent = symbol();
+        htr.appendChild(corner);
+        for (let c = 1; c <= 9; c++) {
+            const th = document.createElement('th');
+            th.textContent = c;
+            colHeads[c] = th;
+            htr.appendChild(th);
+        }
+        thead.appendChild(htr);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        for (let r = 1; r <= 9; r++) {
+            const tr = document.createElement('tr');
+            const th = document.createElement('th');
+            th.textContent = r;
+            rowHeads[r] = th;
+            tr.appendChild(th);
+            for (let c = 1; c <= 9; c++) {
+                const td = document.createElement('td');
+                td.dataset.r = r; td.dataset.c = c;
+                td.addEventListener('click', () => select(r, c));
+                cellEls[key(r, c)] = td;
+                tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        refreshCells();
+    }
+
+    function refreshCells() {
+        for (let r = 1; r <= 9; r++) {
+            rowHeads[r].className = '';
+            for (let c = 1; c <= 9; c++) {
+                const td = cellEls[key(r, c)];
+                const ex = exampleClass(r, c);
+                const show = isExample(r, c) || revealed.has(key(r, c));
+                td.className = (ex ? ex + ' ' : '') + (show ? 'has-val' : '');
+                td.textContent = show ? calc(r, c) : '·';
+            }
+        }
+        for (let c = 1; c <= 9; c++) colHeads[c].className = '';
+        if (selected) {
+            const r = selected.r, c = selected.c;
+            rowHeads[r].classList.add('row-hi');
+            colHeads[c].classList.add('col-hi');
+            for (let i = 1; i <= 9; i++) {
+                cellEls[key(r, i)].classList.add('row-hi');
+                cellEls[key(i, c)].classList.add('col-hi');
+            }
+            cellEls[key(r, c)].classList.add('active');
+        }
+    }
+
+    function dotGroup(count, cls) {
+        const g = document.createElement('div');
+        g.className = 'dot-group';
+        for (let i = 0; i < count; i++) {
+            const d = document.createElement('span');
+            d.className = 'dot ' + cls;
+            g.appendChild(d);
+        }
+        return g;
+    }
+
+    function buildVisual(r, c) {
+        eqVisual.innerHTML = '';
+        if (mode === 'add') {
+            eqVisual.appendChild(dotGroup(r, 'a'));
+            eqVisual.appendChild(dotGroup(c, 'b'));
+        } else {
+            for (let i = 0; i < r; i++) eqVisual.appendChild(dotGroup(c, i % 2 ? 'b' : 'a'));
+        }
+    }
+
+    function select(r, c) {
+        const same = selected && selected.r === r && selected.c === c;
+        if (same) { revealAnswer(); return; } // 同一个格子再点一次才揭晓
+
+        selected = { r, c };
+        refreshCells();
+
+        const op = symbol();
+        eqTitle.textContent = '第 ' + r + ' 行 · 第 ' + c + ' 列 · 先想一想';
+        eqMain.textContent = r + ' ' + op + ' ' + c + ' = ?';
+        eqMain.classList.remove('pop');
+        eqDetail.textContent = '先猜一猜答案是多少。再点一次这个格子，答案就会惊喜出现！';
+        buildVisual(r, c);
+    }
+
+    function revealAnswer() {
+        if (!selected) return;
+        const r = selected.r, c = selected.c;
+        const ans = calc(r, c);
+        revealed.add(key(r, c));
+        refreshCells();
+
+        const op = symbol();
+        eqTitle.textContent = '第 ' + r + ' 行 · 第 ' + c + ' 列 · 答案揭晓';
+        eqMain.textContent = r + ' ' + op + ' ' + c + ' = ' + ans;
+        eqMain.classList.remove('pop');
+        void eqMain.offsetWidth;
+        eqMain.classList.add('pop');
+
+        const td = cellEls[key(r, c)];
+        td.classList.remove('pop');
+        void td.offsetWidth;
+        td.classList.add('pop');
+
+        if (mode === 'add') {
+            eqDetail.textContent = '第 ' + r + ' 行和第 ' + c + ' 列交叉：' + r + ' 和 ' + c + ' 合起来是 ' + ans + '。' +
+                ' 交换过来 ' + c + ' + ' + r + ' 也是 ' + ans + '。';
+        } else {
+            let sum = '';
+            for (let i = 0; i < r; i++) sum += (i ? ' + ' : '') + c;
+            eqDetail.textContent = '第 ' + r + ' 行和第 ' + c + ' 列交叉：表示 ' + r + ' 个 ' + c + ' 相加，' +
+                sum + ' = ' + ans + '。交换过来 ' + c + ' × ' + r + ' 也是 ' + ans + '。';
+        }
+    }
+
+    function setMode(m) {
+        mode = m;
+        revealed = new Set();
+        selected = null;
+        eqMain.classList.remove('pop');
+        document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+        modeDesc.textContent = m === 'add'
+            ? '加法表：横竖交叉格就是两数相加的和；绿色是「自己加自己」，黄色与紫色交换位置结果相同。'
+            : '乘法表：横竖交叉格就是两数相乘的积；绿色是相同乘数的积，黄色与紫色交换位置结果相同。';
+        discoverList.innerHTML = m === 'add'
+            ? '<li>绿色对角线：1+1、2+2、3+3……都是两个相同的数相加，也就是「翻倍」。</li>' +
+              '<li>黄色与紫色：3+5 和 5+3 都等于 8，交换两个加数的位置，和不变。</li>' +
+              '<li>往右走一格，和就多 1；往下走一格，和也多 1。</li>'
+            : '<li>绿色对角线：1×1、2×2、3×3……是两个相同乘数的积。</li>' +
+              '<li>黄色与紫色：3×5 和 5×3 都等于 15，3×7 和 7×3 都等于 21，交换两个乘数的位置，积不变。</li>' +
+              '<li>往右走一格，积就多一个行头的数；往下走一格，积就多一个列头的数。</li>';
+        eqTitle.textContent = '点一个格子试试';
+        eqMain.textContent = '? ' + symbol() + ' ? = ?';
+        eqDetail.textContent = '横向是行数，竖向是列数，交叉格就是答案。';
+        eqVisual.innerHTML = '';
+        buildTable();
+    }
+
+    document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    document.getElementById('randomBtn').addEventListener('click', () => {
+        let r, c;
+        do {
+            r = Math.floor(Math.random() * 9) + 1;
+            c = Math.floor(Math.random() * 9) + 1;
+        } while (selected && selected.r === r && selected.c === c);
+        select(r, c);
+    });
+    document.getElementById('showAllBtn').addEventListener('click', () => {
+        for (let r = 1; r <= 9; r++) for (let c = 1; c <= 9; c++) revealed.add(key(r, c));
+        refreshCells();
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+        revealed = new Set();
+        selected = null;
+        eqMain.classList.remove('pop');
+        eqTitle.textContent = '点一个格子试试';
+        eqMain.textContent = '? ' + symbol() + ' ? = ?';
+        eqDetail.textContent = '横向是行数，竖向是列数，交叉格就是答案。';
+        eqVisual.innerHTML = '';
+        refreshCells();
+    });
+
+    // ===== 练习模式：补全表格 + 屏幕数字键盘 =====
+    const puzzleTable = document.getElementById('puzzleTable');
+    const puzzleRoundTag = document.getElementById('puzzleRound');
+    const puzzleDesc = document.getElementById('puzzleDesc');
+    const puzzleResult = document.getElementById('puzzleResult');
+    const padStatus = document.getElementById('padStatus');
+    let puzzleMode = 'add', puzzleRound = 0;
+    let pCols = [], pRows = [], pInputs = {}, pCells = {}, pAnswers = {}, pKeys = [];
+    let activeKey = null;
+
+    function setPadStatus(msg, ok) {
+        padStatus.className = 'pad-status' + (ok ? ' ok' : '');
+        padStatus.textContent = msg;
+    }
+    function puzzleOp(a, b) { return puzzleMode === 'add' ? a + b : a * b; }
+    function shufflePuzzle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+    function clearPuzzleResult() {
+        puzzleResult.className = 'puzzle-result';
+        puzzleResult.textContent = '';
+    }
+    function setActiveKey(k) {
+        activeKey = k;
+        Object.keys(pCells).forEach(key => pCells[key].classList.toggle('active', key === k));
+    }
+    function stepActiveKey(dir) {
+        if (!pKeys.length) return;
+        const idx = pKeys.indexOf(activeKey);
+        if (idx < 0) { setActiveKey(pKeys[dir > 0 ? 0 : pKeys.length - 1]); return; }
+        setActiveKey(pKeys[(idx + dir + pKeys.length) % pKeys.length]);
+    }
+    function updateInputMode() {
+        const im = window.innerWidth <= 640 ? 'numeric' : 'none';
+        Object.keys(pInputs).forEach(k => { pInputs[k].inputMode = im; });
+    }
+    window.addEventListener('resize', updateInputMode);
+
+    function addBlank(k, answer) {
+        const td = document.createElement('td');
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.inputMode = window.innerWidth <= 640 ? 'numeric' : 'none';
+        inp.maxLength = 2;
+        inp.autocomplete = 'off';
+        inp.dataset.k = k;
+        inp.addEventListener('focus', () => setActiveKey(k));
+        inp.addEventListener('click', () => setActiveKey(k));
+        inp.addEventListener('input', () => {
+            inp.value = inp.value.replace(/\D/g, '').slice(0, 2);
+            td.classList.remove('ok', 'bad');
+            clearPuzzleResult();
+            setPadStatus('当前格：' + (inp.value || '空') + '（可继续按数字，或点「下一格」）');
+        });
+        td.appendChild(inp);
+        pInputs[k] = inp; pCells[k] = td; pAnswers[k] = answer;
+        pKeys.push(k);
+        return td;
+    }
+    function buildPuzzle() {
+        puzzleTable.innerHTML = '';
+        pInputs = {}; pCells = {}; pAnswers = {}; pKeys = []; activeKey = null;
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        const corner = document.createElement('th');
+        corner.className = 'corner';
+        corner.textContent = puzzleMode === 'add' ? '+' : '×';
+        hr.appendChild(corner);
+        for (let j = 0; j < 3; j++) {
+            if (j < 2) {
+                const th = document.createElement('th');
+                th.textContent = pCols[j];
+                hr.appendChild(th);
+            } else {
+                hr.appendChild(addBlank('col2', pCols[2]));
+            }
+        }
+        thead.appendChild(hr);
+        puzzleTable.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        for (let i = 0; i < 3; i++) {
+            const tr = document.createElement('tr');
+            if (i === 1) {
+                tr.appendChild(addBlank('row1', pRows[1]));
+            } else {
+                const th = document.createElement('th');
+                th.textContent = pRows[i];
+                tr.appendChild(th);
+            }
+            for (let j = 0; j < 3; j++) {
+                const given = (i === 1 && (j === 1 || j === 2)) || (i === 2 && j === 0);
+                if (given) {
+                    const td = document.createElement('td');
+                    td.className = 'given';
+                    td.textContent = puzzleOp(pRows[i], pCols[j]);
+                    tr.appendChild(td);
+                } else {
+                    tr.appendChild(addBlank('cell-' + i + '-' + j, puzzleOp(pRows[i], pCols[j])));
+                }
+            }
+            tbody.appendChild(tr);
+        }
+        puzzleTable.appendChild(tbody);
+        updateInputMode();
+        setActiveKey(pKeys[0] || null);
+        setPadStatus('点格子后按数字填入（可填两位数）');
+    }
+    function newPuzzle() {
+        puzzleRound++;
+        puzzleRoundTag.textContent = '第 ' + puzzleRound + ' 题';
+        const pool = puzzleMode === 'add'
+            ? [1,2,3,4,5,6,7,8,9,10]
+            : [2,3,4,5,6,7,8,9];
+        shufflePuzzle(pool);
+        pCols = pool.slice(0, 3);
+        pRows = pool.slice(3, 6);
+        buildPuzzle();
+        clearPuzzleResult();
+    }
+    function setPuzzleMode(m) {
+        puzzleMode = m;
+        puzzleRound = 0;
+        document.querySelectorAll('.puzzle-tab').forEach(b => b.classList.toggle('active', b.dataset.pmode === m));
+        puzzleDesc.textContent = m === 'add'
+            ? '规则：左边的加数 + 上面的加数 = 格子里的和。先根据已知格子推出空白表头，再填满其余格子。'
+            : '规则：左边的乘数 × 上面的乘数 = 格子里的积。先根据已知格子推出空白表头，再填满其余格子。';
+        newPuzzle();
+    }
+    function checkPuzzle() {
+        let empty = false, wrong = 0;
+        const keys = Object.keys(pInputs);
+        keys.forEach(k => {
+            const inp = pInputs[k], td = pCells[k];
+            td.classList.remove('ok', 'bad');
+            if (inp.value === '') { empty = true; return; }
+            if (parseInt(inp.value, 10) === pAnswers[k]) td.classList.add('ok');
+            else { td.classList.add('bad'); wrong++; }
+        });
+        if (empty) {
+            puzzleResult.className = 'puzzle-result show warn';
+            puzzleResult.textContent = '还有空格没有填哦，填完再检查～';
+        } else if (wrong === 0) {
+            puzzleResult.className = 'puzzle-result show ok';
+            puzzleResult.textContent = '全部正确！表头和格子都推对啦，真棒！';
+        } else {
+            puzzleResult.className = 'puzzle-result show bad';
+            puzzleResult.textContent = '答对了 ' + (keys.length - wrong) + '/' + keys.length + ' 格，红色的再想想～';
+        }
+    }
+    function resetPuzzle() {
+        Object.keys(pInputs).forEach(k => {
+            pInputs[k].value = '';
+            pCells[k].classList.remove('ok', 'bad');
+        });
+        clearPuzzleResult();
+        setActiveKey(pKeys[0] || null);
+        setPadStatus('已清空，点格子后按数字填入');
+    }
+
+    // 屏幕数字键盘：支持两位数输入，填够两位自动跳到下一格
+    function pressDigit(d) {
+        if (currentView !== 'practice') return;
+        if (!activeKey || !pInputs[activeKey]) setActiveKey(pKeys[0] || null);
+        if (!activeKey || !pInputs[activeKey]) return;
+        const inp = pInputs[activeKey], td = pCells[activeKey];
+        const cur = inp.value;
+        let next = cur.length >= 2 ? String(d) : cur + d;
+        if (next.length === 2 && next[0] === '0') next = next[1];
+        inp.value = next;
+        td.classList.remove('ok', 'bad');
+        clearPuzzleResult();
+        if (next.length >= 2) {
+            stepActiveKey(1);
+            setPadStatus('已填入 ' + next + '，自动跳到下一格', true);
+        } else {
+            setPadStatus('已填入 ' + next + '，可继续按数字或点「下一格」');
+        }
+    }
+    function clearActiveKey() {
+        if (!activeKey || !pInputs[activeKey]) return;
+        pInputs[activeKey].value = '';
+        pCells[activeKey].classList.remove('ok', 'bad');
+        clearPuzzleResult();
+        setPadStatus('已清除当前格');
+    }
+    document.querySelectorAll('#keypad .key-btn[data-num]').forEach(btn =>
+        btn.addEventListener('click', () => pressDigit(btn.dataset.num)));
+    document.getElementById('prevCellBtn').addEventListener('click', () => stepActiveKey(-1));
+    document.getElementById('nextCellBtn').addEventListener('click', () => stepActiveKey(1));
+    document.getElementById('clearCellBtn').addEventListener('click', clearActiveKey);
+
+    document.querySelectorAll('.puzzle-tab').forEach(b => b.addEventListener('click', () => setPuzzleMode(b.dataset.pmode)));
+    document.getElementById('puzzleNextBtn').addEventListener('click', newPuzzle);
+    document.getElementById('puzzleResetBtn').addEventListener('click', resetPuzzle);
+    document.getElementById('puzzleCheckBtn').addEventListener('click', checkPuzzle);
+
+    setMode('add');
+    setPuzzleMode('add');
+})();
+</script>
+</body>
+</html>
