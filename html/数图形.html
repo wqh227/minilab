@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>数图形 · 按规则数不重复不遗漏</title>
+<title>数图形 · 先数一层，再用乘法</title>
 <style>
     :root {
         --ink: #16233c;
@@ -33,15 +33,15 @@
         box-shadow: 0 14px 40px rgba(3,105,161,.12); padding: 12px;
     }
     .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
-    .tab {
+    .tab, .step-card {
         border: 1px solid #e2e8f0; border-radius: 11px; padding: 7px 6px;
         background: #fff; color: var(--muted); font: inherit;
         font-size: 14px; font-weight: 800; cursor: pointer;
         box-shadow: 0 4px 14px rgba(3,105,161,.06);
         transition: transform .15s ease, background .15s ease;
     }
-    .tab:hover { transform: translateY(-2px); }
-    .tab.active {
+    .tab:hover, .step-card:hover { transform: translateY(-2px); }
+    .tab.active, .step-card.active {
         background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff;
         border-color: transparent; box-shadow: 0 6px 16px rgba(2,132,199,.28);
     }
@@ -59,6 +59,10 @@
         color: #92400e; font-size: 12px; line-height: 1.5; font-weight: 600;
     }
     .rule-box b { color: #b45309; }
+    .step-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
+    .step-card { text-align: center; padding: 8px 4px; font-size: 14px; }
+    .step-card small { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; opacity: .8; }
+    .step-card.done:not(.active) { border-color: #86efac; color: #15803d; background: #f0fdf4; }
 
     .stage {
         position: relative; width: 100%; margin: 0 auto;
@@ -99,7 +103,6 @@
     .btn:active:not(:disabled) { transform: translateY(0); }
     .btn:disabled { opacity: .45; cursor: not-allowed; }
     .btn-primary { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff; box-shadow: 0 6px 16px rgba(2,132,199,.3); }
-    .btn-next { background: linear-gradient(135deg, #43a5f0, #2980b9); color: #fff; box-shadow: 0 6px 16px rgba(41,128,185,.3); }
     .btn-ghost { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
     .spacer { flex: 1; }
 
@@ -122,24 +125,28 @@
     .swatches { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; margin-top: 4px; min-height: 8px; }
     .swatch { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
 
-    .sum-panel {
-        margin-top: 8px; padding: 8px 12px; border-radius: 13px; text-align: center;
+    .method-board {
+        margin-top: 8px; padding: 8px 12px; border-radius: 13px;
         background: linear-gradient(120deg, #eff6ff, #fffbeb); border: 1px solid #bfdbfe;
-        display: none;
     }
-    .sum-panel.show { display: block; }
-    .sum-title { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .sum-formula {
-        margin: 4px 0; font-size: clamp(20px, 4vw, 28px); font-weight: 900;
-        color: var(--blue-deep); letter-spacing: 1px;
+    .board-title { font-size: 12px; color: var(--muted); font-weight: 800; text-align: center; }
+    .frow {
+        display: flex; align-items: center; gap: 8px; margin-top: 5px;
+        padding: 5px 9px; border-radius: 10px; background: rgba(255,255,255,.55);
+        font-size: 14px; font-weight: 800; color: #94a3b8;
     }
-    .sum-formula.pop { animation: surprise .6s cubic-bezier(.2, .9, .25, 1.2); }
+    .frow.done { background: #fff; color: var(--blue-deep); box-shadow: 0 3px 10px rgba(2,132,199,.10); }
+    .ftag { flex: 0 0 auto; font-size: 12px; font-weight: 800; color: var(--muted); }
+    .frow.done .ftag { color: var(--blue-deep); }
+    .ftext { flex: 1; word-break: break-word; line-height: 1.35; }
+    .frow.final .ftext { font-size: clamp(18px, 4vw, 26px); letter-spacing: 1px; }
+    .frow.final.pop { animation: surprise .6s cubic-bezier(.2, .9, .25, 1.2); }
     @keyframes surprise {
         0% { transform: scale(.6) rotate(-4deg); opacity: .3; }
         55% { transform: scale(1.18) rotate(2deg); opacity: 1; }
         100% { transform: scale(1) rotate(0); opacity: 1; }
     }
-    .sum-note { font-size: 13px; color: #475569; font-weight: 600; }
+    .method-note { margin-top: 6px; font-size: 12px; line-height: 1.5; color: #475569; font-weight: 600; text-align: center; }
     .status-msg {
         margin-top: 6px; min-height: 20px; text-align: center;
         font-size: 13px; font-weight: 800; color: var(--blue-deep);
@@ -152,6 +159,8 @@
         .card { padding: 14px; }
         .tabs { grid-template-columns: repeat(2, 1fr); gap: 7px; }
         .tab { font-size: 14px; padding: 10px 6px; }
+        .step-card { font-size: 12px; padding: 8px 2px; }
+        .step-card small { font-size: 10px; }
         .size-btn { padding: 6px 11px; }
         .stage-tip { font-size: 12px; left: 8px; top: 8px; padding: 4px 9px; }
         .toolbar { gap: 8px; }
@@ -163,45 +172,41 @@
 <body>
 <header class="hero">
     <div class="hero-inner">
-        <h1>数图形 · 按规则数不重复不遗漏</h1>
-        <p>先按大小分类，再一类一类地数；每数一个就换一种颜色高亮，数完一类再加起来。</p>
+        <h1 id="heroTitle">数图形 · 先数一层，再用乘法</h1>
+        <p id="heroSub">先数清一层里有多少个，再看竖向有几组，最后用乘法算总数——不靠一个一个去穷举。</p>
     </div>
 </header>
 
 <main class="main">
     <div class="tabs" id="shapeTabs">
-        <button class="tab active" data-shape="triangle" type="button">三角形</button>
         <button class="tab" data-shape="segment" type="button">线段</button>
+        <button class="tab" data-shape="triangle" type="button">三角形</button>
         <button class="tab" data-shape="rect" type="button">长方形</button>
         <button class="tab" data-shape="para" type="button">平行四边形</button>
     </div>
 
     <section class="card">
-        <div class="size-bar" id="sizeBar">
-            <span class="size-label">小图形个数</span>
-            <button class="size-btn" data-n="1" type="button">1 个</button>
-            <button class="size-btn" data-n="2" type="button">2 个</button>
-            <button class="size-btn" data-n="3" type="button">3 个</button>
-            <button class="size-btn active" data-n="4" type="button">4 个</button>
-            <button class="size-btn" data-n="5" type="button">5 个</button>
-            <button class="size-btn" data-n="6" type="button">6 个</button>
-            <button class="size-btn" data-n="7" type="button">7 个</button>
-            <button class="size-btn" data-n="8" type="button">8 个</button>
-            <button class="size-btn" data-n="9" type="button">9 个</button>
-        </div>
+        <div class="size-bar" id="colBar"></div>
+        <div class="size-bar" id="layerBar"></div>
         <div class="rule-box" id="ruleBox"></div>
 
+        <div class="step-bar" id="stepBar">
+            <button class="step-card active" data-step="1" type="button">① 数一层<small>按大小分类</small></button>
+            <button class="step-card" data-step="2" type="button">② 看竖向<small>有几组</small></button>
+            <button class="step-card" data-step="3" type="button">③ 用乘法<small>算总数</small></button>
+        </div>
+
         <div class="stage">
-            <div class="stage-tip" id="stageTip">第 1 类：数 1 个小图形</div>
+            <div class="stage-tip" id="stageTip">第 1 步：数一层</div>
             <svg id="canvas" viewBox="0 20 500 296" aria-label="数图形示意图"></svg>
         </div>
 
         <div class="toolbar">
             <button class="btn btn-primary" id="countOneBtn" type="button">数一个</button>
             <button class="btn btn-ghost" id="prevGroupBtn" type="button">上一类</button>
-            <button class="btn btn-next" id="nextGroupBtn" type="button">下一类</button>
+            <button class="btn btn-ghost" id="nextGroupBtn" type="button">下一类</button>
             <span class="spacer"></span>
-            <button class="btn btn-ghost" id="showAllBtn" type="button">全部显示</button>
+            <button class="btn btn-ghost" id="demoBtn" type="button">一键演示</button>
             <button class="btn btn-ghost" id="resetBtn" type="button">重新数</button>
             <button class="btn btn-ghost" id="resetAllBtn" type="button">重置</button>
         </div>
@@ -209,10 +214,12 @@
         <div class="groups" id="groups"></div>
         <div class="status-msg" id="statusMsg">点「数一个」，或直接点图形来数～</div>
 
-        <div class="sum-panel" id="sumPanel">
-            <div class="sum-title">分类数完，把它们加起来</div>
-            <div class="sum-formula" id="sumFormula"></div>
-            <div class="sum-note" id="sumNote"></div>
+        <div class="method-board" id="methodBoard">
+            <div class="board-title" id="boardTitle">方法算式：一层 × 竖向组数</div>
+            <div class="frow" id="frow1"><span class="ftag">① 一层</span><span class="ftext" id="ftext1"></span></div>
+            <div class="frow" id="frow2"><span class="ftag">② 竖向</span><span class="ftext" id="ftext2"></span></div>
+            <div class="frow final" id="frow3"><span class="ftag">③ 一共</span><span class="ftext" id="ftext3"></span></div>
+            <div class="method-note" id="methodNote"></div>
         </div>
     </section>
 </main>
@@ -221,66 +228,80 @@
 (function () {
     const PALETTE = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4',
                      '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6', '#f59e0b'];
-    const NAMES = {
-        triangle: '三角形',
-        segment: '线段',
-        rect: '长方形',
-        para: '平行四边形'
-    };
+    const NAMES = { triangle: '三角形', segment: '线段', rect: '长方形', para: '平行四边形' };
     const SVG_NS = 'http://www.w3.org/2000/svg';
-    const LEFT = 60, RIGHT = 440, TOP = 82, BOTTOM = 292;
-    const PARA_LEFT = 40, PARA_RIGHT = 400, PARA_SKEW = 60;
+    const LEFT = 60, RIGHT = 440, TOP = 76, BOTTOM = 282;
+    const PARA_LEFT = 60, PARA_RIGHT = 400, PARA_SKEW = 60;
+    const VB_TOP = 20, VB_BASE = 316, CAP_Y = BOTTOM + 8;
 
     const canvas = document.getElementById('canvas');
     const stageTip = document.getElementById('stageTip');
     const groupsEl = document.getElementById('groups');
     const statusMsg = document.getElementById('statusMsg');
     const ruleBox = document.getElementById('ruleBox');
-    const sumPanel = document.getElementById('sumPanel');
-    const sumFormula = document.getElementById('sumFormula');
-    const sumNote = document.getElementById('sumNote');
+    const methodNote = document.getElementById('methodNote');
     const countOneBtn = document.getElementById('countOneBtn');
     const nextGroupBtn = document.getElementById('nextGroupBtn');
     const prevGroupBtn = document.getElementById('prevGroupBtn');
+    const heroTitle = document.getElementById('heroTitle');
+    const heroSub = document.getElementById('heroSub');
+    const boardTitle = document.getElementById('boardTitle');
+    const stepBar = document.getElementById('stepBar');
 
-    let shape = 'triangle';
-    let N = 4;                     // 小图形个数：1~9
-    let group = 1;                 // 当前类别：由几个小图形拼成（1~N）
-    let counted = {};              // {1:Set(start), ...}
-    let order = [];                // [{k, i, color, seq}] color 每次数换色，seq 为类内序号
-    let allShown = false;
+    const STORAGE_KEY = 'minilab_shuxing_tuxing_prefs';
+    let shape = 'segment';      // 首次打开默认：线段
+    let C = 4;                  // 横向：每行小图形个数，默认 4 个
+    let L = 1;                  // 竖向：层数，默认 1 层（沿用分类相加；2 层及以上才用乘法）
+    let step = 1;                // 1 数一层 | 2 看竖向 | 3 用乘法
+    let hGroup = 1, vGroup = 1;
+    let hCounted = {};          // {k: Set(i)} 一层内的横向类别
+    let hOrder = [];             // [{k, i, color, seq}]
+    let vCounted = {};           // {v: Set(pos)} 逐处点，点过的都保留同时显示
+    let vOrder = [];             // [{v, pos, color}]
+    let allShown = false;         // 1 层演示时把各类的图形一起显示
     let previewLayer = null;
 
-    function step() { return shape === 'para' ? (PARA_RIGHT - PARA_LEFT) / N : (RIGHT - LEFT) / N; }
-    function showCaps() {
-        return window.matchMedia('(hover: none), (pointer: coarse), (max-width: 1024px)').matches;
+    function dx() { return (shape === 'para' ? PARA_RIGHT - PARA_LEFT : RIGHT - LEFT) / C; }
+    function dy() { return (BOTTOM - TOP) / L; }
+    function isStack() { return shape === 'rect' || shape === 'para'; }   // 跨层还能拼成大的
+    function useMultiply() { return L >= 2; }  // 只有两层及以上才涉及乘法；1 层沿用分类相加的老方法
+    function showCaps() { return window.matchMedia('(hover: none), (pointer: coarse), (max-width: 1024px)').matches; }
+    function paletteColor(idx) { return idx < PALETTE.length ? PALETTE[idx] : 'hsl(' + ((idx * 137.5) % 360) + ', 72%, 48%)'; }
+
+    // 核心方法：一层个数 X = 1+2+…+C；竖向组数 Y；总数 = X × Y
+    function hCatCount(k) { return C - k + 1; }
+    function hTotal() { return C * (C + 1) / 2; }
+    function vCatCount(v) { return isStack() ? L - v + 1 : 1; }
+    function vTotal() { return isStack() ? L * (L + 1) / 2 : L; }
+    function grandTotal() { return hTotal() * vTotal(); }
+    function hStarts(k) { const a = []; for (let i = 0; i <= C - k; i++) a.push(i); return a; }
+    function hDone(k) { return hCounted[k].size === C - k + 1; }
+    function allHDone() { for (let k = 1; k <= C; k++) if (!hDone(k)) return false; return true; }
+    function allVDone() { return vOrder.length === vTotal(); }
+    function vCatDone(v) { return vCounted[v].size === vCatCount(v); }
+    function vColor(v) { return paletteColor(v - 1); }
+    function vPlanned() {
+        const a = [];
+        for (let v = 1; v <= L; v++) for (let pos = 0; pos < vCatCount(v); pos++) a.push({ v, pos });
+        return a;
     }
+    function hExpr() { const a = []; for (let k = C; k >= 1; k--) a.push(k); return a.join(' + ') + ' = ' + hTotal(); }
     function catName(k) { return k === 1 ? '1 个小的' : k + ' 个拼成的'; }
-    function groupStarts(k) {
-        const arr = [];
-        for (let i = 0; i <= N - k; i++) arr.push(i);
-        return arr;
+    function vCatName(v) {
+        if (shape === 'triangle') return '第 ' + v + ' 条横线';
+        if (shape === 'segment') return '第 ' + v + ' 条线段';
+        return '跨 ' + v + ' 层';
     }
-    function groupDone(k) { return counted[k].size === N - k + 1; }
-    function allDone() {
-        for (let k = 1; k <= N; k++) if (!groupDone(k)) return false;
-        return true;
-    }
-    function nextColor() {
-        const idx = order.length;
-        return idx < PALETTE.length ? PALETTE[idx] : 'hsl(' + ((idx * 137.5) % 360) + ', 72%, 48%)';
-    }
-    function sumExpr() {
-        const parts = [];
-        let total = 0;
-        for (let k = N; k >= 1; k--) { parts.push(k); total += k; }
-        return { text: parts.join(' + ') + ' = ' + total, total: total };
-    }
-    function initCounted() {
-        counted = {};
-        for (let k = 1; k <= N; k++) counted[k] = new Set();
-        order = [];
-        group = 1;
+    function initAll() {
+        hCounted = {};
+        for (let k = 1; k <= C; k++) hCounted[k] = new Set();
+        hOrder = [];
+        vCounted = {};
+        for (let v = 1; v <= L; v++) vCounted[v] = new Set();
+        vOrder = [];
+        hGroup = 1;
+        vGroup = 1;
+        step = 1;
         allShown = false;
         previewLayer = null;
     }
@@ -292,45 +313,56 @@
         return node;
     }
 
-    // 区间 [i, i+k-1] 对应的几何图形
-    function shapePoints(k, i) {
-        const j = i + k; // 右边界块号
-        const st = step();
+    // 第 1 步：基准层里，横向类别 k、起点 i 对应的图形
+    // 长方形 / 平行四边形 / 线段取最上面一行；三角形取最下面一条横线作底边
+    function hShape(k, i) {
+        const d = dx(), h = dy(), j = i + k;
         if (shape === 'segment') {
-            const x1 = LEFT + i * st, x2 = LEFT + j * st, y = 175;
-            return { type: 'line', x1, x2, y, cx: (x1 + x2) / 2, cy: y - 34 };
+            const x1 = LEFT + i * d, x2 = LEFT + j * d, y = TOP + h * 0.5;
+            return { type: 'line', x1, x2, y, cx: (x1 + x2) / 2, cy: y };
         }
         if (shape === 'triangle') {
-            const apex = { x: 250, y: TOP };
-            const x1 = LEFT + i * st, x2 = LEFT + j * st;
+            const x1 = LEFT + i * d, x2 = LEFT + j * d;
             return {
-                type: 'poly',
-                points: [[apex.x, apex.y], [x1, BOTTOM], [x2, BOTTOM]],
-                // 重心位置：距三条边最远，徽标不会碰到边
-                cx: (apex.x + x1 + x2) / 3, cy: (apex.y + BOTTOM * 2) / 3
+                type: 'poly', points: [[250, TOP], [x1, BOTTOM], [x2, BOTTOM]],
+                cx: (250 + x1 + x2) / 3, cy: (TOP + BOTTOM * 2) / 3
             };
         }
         if (shape === 'rect') {
-            const x1 = LEFT + i * st, x2 = LEFT + j * st;
-            return {
-                type: 'rect',
-                x: x1, y: TOP, w: x2 - x1, h: BOTTOM - TOP,
-                cx: (x1 + x2) / 2, cy: (TOP + BOTTOM) / 2
-            };
+            return { type: 'rect', x: LEFT + i * d, y: TOP, w: k * d, h: h, cx: LEFT + (i + j) * d / 2, cy: TOP + h / 2 };
         }
-        // 平行四边形：顶边整体左移，底边整体右移，形成倾斜
-        const topX = PARA_LEFT + i * st, botX = PARA_LEFT + PARA_SKEW + i * st;
-        const width = st * k;
-        return {
-            type: 'poly',
-            points: [[topX, TOP], [topX + width, TOP], [botX + width, BOTTOM], [botX, BOTTOM]],
-            cx: (topX + botX) / 2 + width / 2, cy: (TOP + BOTTOM) / 2
-        };
+        const px = (t, r) => PARA_LEFT + PARA_SKEW * r / L + t * d;
+        const y = r => TOP + r * h;
+        const pts = [[px(i, 0), y(0)], [px(j, 0), y(0)], [px(j, 1), y(1)], [px(i, 1), y(1)]];
+        return { type: 'poly', points: pts, cx: pts.reduce((s, p) => s + p[0], 0) / 4, cy: (y(0) + y(1)) / 2 };
     }
 
-    // mode: 'faint' 已数过保留淡痕 | 'strong' 刚数出鲜明高亮 | 'preview' 悬停临时预览
+    // 第 2 步：竖向组 v 的第 pos 个「位置」，色带表示这一整组图形占的范围
+    // 长方形 / 平行四边形：v = 跨几层，pos = 起始行；三角形 / 线段：v = 第几条线，pos 恒为 0
+    function bandGeom(v, pos) {
+        const d = dx(), h = dy();
+        if (shape === 'segment') {
+            const y = TOP + (v - 0.5) * h;
+            return { type: 'line', x1: LEFT, x2: RIGHT, y, cx: RIGHT + 30, cy: y };
+        }
+        if (shape === 'triangle') {
+            const y = TOP + v * h;
+            return {
+                type: 'line', x1: 250 + (LEFT - 250) * v / L, x2: 250 + (RIGHT - 250) * v / L,
+                y, cx: RIGHT + 30, cy: y
+            };
+        }
+        if (shape === 'rect') {
+            return { type: 'rect', x: LEFT, y: TOP + pos * h, w: RIGHT - LEFT, h: v * h, cx: 250, cy: TOP + (pos + v / 2) * h };
+        }
+        const px = (t, r) => PARA_LEFT + PARA_SKEW * r / L + t * d;
+        const y = r => TOP + r * h, r0 = pos, r1 = pos + v;
+        const pts = [[px(0, r0), y(r0)], [px(C, r0), y(r0)], [px(C, r1), y(r1)], [px(0, r1), y(r1)]];
+        return { type: 'poly', points: pts, cx: pts.reduce((s, p) => s + p[0], 0) / 4, cy: (y(r0) + y(r1)) / 2 };
+    }
+
     function shapeElement(g, layer, mode) {
-        const p = shapePoints(g.k, g.i);
+        const p = hShape(g.k, g.i);
         const strong = mode === 'strong';
         const preview = mode === 'preview';
         const common = {
@@ -339,8 +371,7 @@
             stroke: g.color,
             'stroke-opacity': strong || preview ? 1 : 0.48,
             'stroke-width': strong ? 4.5 : (preview ? 3.5 : 2),
-            'stroke-linecap': 'round',
-            'stroke-linejoin': 'round'
+            'stroke-linecap': 'round', 'stroke-linejoin': 'round'
         };
         if (preview) common['stroke-dasharray'] = '9 5';
         if (p.type === 'line') {
@@ -350,29 +381,24 @@
                 'stroke-width': strong ? 9 : (preview ? 7 : 4), 'stroke-linecap': 'round',
                 'stroke-dasharray': preview ? '12 6' : ''
             }));
-            [[p.x1, p.y], [p.x2, p.y]].forEach(([x, y]) => {
-                layer.appendChild(el('circle', {
-                    cx: x, cy: y, r: strong ? 7 : (preview ? 6 : 4),
-                    fill: g.color, 'fill-opacity': strong || preview ? 1 : 0.5
-                }));
-            });
+            [[p.x1, p.y], [p.x2, p.y]].forEach(([x, y]) => layer.appendChild(el('circle', {
+                cx: x, cy: y, r: strong ? 7 : (preview ? 6 : 4),
+                fill: g.color, 'fill-opacity': strong || preview ? 1 : 0.5
+            })));
         } else if (p.type === 'rect') {
             layer.appendChild(el('rect', Object.assign({ x: p.x, y: p.y, width: p.w, height: p.h, rx: 3 }, common)));
         } else {
-            layer.appendChild(el('polygon', Object.assign({
-                points: p.points.map(pt => pt.join(',')).join(' ')
-            }, common)));
+            layer.appendChild(el('polygon', Object.assign({ points: p.points.map(pt => pt.join(',')).join(' ') }, common)));
         }
     }
 
-    // 徽标：显示当前类别内的序号，用该图形的颜色；按块宽自适应半径避免碰边
     function drawBadge(g, layer, strong) {
-        const p = shapePoints(g.k, g.i);
-        const r = Math.min(15, Math.max(9, step() * 0.28));
+        const p = hShape(g.k, g.i);
+        const base = shape === 'triangle' ? dx() : Math.min(dx(), dy());
+        const r = Math.min(15, Math.max(8, base * 0.32));
         layer.appendChild(el('circle', {
             cx: p.cx, cy: p.cy, r: strong ? r : r * 0.8,
-            fill: g.color, 'fill-opacity': strong ? 1 : 0.78,
-            stroke: '#fff', 'stroke-width': 2
+            fill: g.color, 'fill-opacity': strong ? 1 : 0.78, stroke: '#fff', 'stroke-width': 2
         }));
         layer.appendChild(el('text', {
             x: p.cx, y: p.cy + (strong ? r * 0.34 : r * 0.28),
@@ -381,55 +407,59 @@
         }, String(g.seq)));
     }
 
+    // 依据图形种类、列数 C、层数 L 画完整网格
     function drawBase() {
         const base = el('g', {});
         const stroke = '#1e3a5f';
-        const st = step();
+        const d = dx(), h = dy();
+        const line = (a, w) => base.appendChild(el('line', Object.assign({ stroke, 'stroke-width': w || 2.4, 'stroke-linecap': 'round' }, a)));
         if (shape === 'segment') {
-            base.appendChild(el('line', { x1: LEFT, y1: 175, x2: RIGHT, y2: 175, stroke, 'stroke-width': 3, 'stroke-linecap': 'round' }));
-            for (let p = 0; p <= N; p++) {
-                const x = LEFT + p * st;
-                const end = p === 0 || p === N;
-                base.appendChild(el('line', { x1: x, y1: end ? 163 : 165, x2: x, y2: end ? 187 : 185, stroke, 'stroke-width': end ? 3 : 2.5 }));
+            const tick = Math.min(9, h * 0.36);
+            for (let r = 0; r < L; r++) {
+                const y = TOP + (r + 0.5) * h;
+                line({ x1: LEFT, y1: y, x2: RIGHT, y2: y }, 3);
+                for (let p = 0; p <= C; p++) {
+                    const x = LEFT + p * d;
+                    line({ x1: x, y1: y - tick, x2: x, y2: y + tick }, p === 0 || p === C ? 2.6 : 2);
+                }
             }
         } else if (shape === 'triangle') {
-            // 外框用一条闭合多边形，保证三个角完全封闭；内部只画分割线
             base.appendChild(el('polygon', {
                 points: '250,' + TOP + ' ' + LEFT + ',' + BOTTOM + ' ' + RIGHT + ',' + BOTTOM,
                 fill: 'none', stroke, 'stroke-width': 3.2, 'stroke-linejoin': 'round'
             }));
-            for (let p = 1; p < N; p++) {
-                const x = LEFT + p * st;
-                base.appendChild(el('line', { x1: 250, y1: TOP, x2: x, y2: BOTTOM, stroke, 'stroke-width': 2.6, 'stroke-linecap': 'round' }));
+            for (let p = 1; p < C; p++) line({ x1: 250, y1: TOP, x2: LEFT + p * d, y2: BOTTOM }, 2.4);
+            for (let r = 1; r < L; r++) {
+                const y = TOP + r * h;
+                line({ x1: 250 + (LEFT - 250) * r / L, y1: y, x2: 250 + (RIGHT - 250) * r / L, y2: y }, 2.4);
             }
         } else if (shape === 'rect') {
-            base.appendChild(el('rect', { x: LEFT, y: TOP, width: RIGHT - LEFT, height: BOTTOM - TOP, fill: 'none', stroke, 'stroke-width': 3.2, rx: 3 }));
-            for (let p = 1; p < N; p++) {
-                const x = LEFT + p * st;
-                base.appendChild(el('line', { x1: x, y1: TOP, x2: x, y2: BOTTOM, stroke, 'stroke-width': 2.6 }));
-            }
+            base.appendChild(el('rect', {
+                x: LEFT, y: TOP, width: RIGHT - LEFT, height: BOTTOM - TOP,
+                fill: 'none', stroke, 'stroke-width': 3.2, rx: 3
+            }));
+            for (let p = 1; p < C; p++) line({ x1: LEFT + p * d, y1: TOP, x2: LEFT + p * d, y2: BOTTOM });
+            for (let r = 1; r < L; r++) line({ x1: LEFT, y1: TOP + r * h, x2: RIGHT, y2: TOP + r * h });
         } else {
+            const px = (t, r) => PARA_LEFT + PARA_SKEW * r / L + t * d;
             base.appendChild(el('polygon', {
-                points: PARA_LEFT + ',' + TOP + ' ' + PARA_RIGHT + ',' + TOP + ' ' +
-                        (PARA_RIGHT + PARA_SKEW) + ',' + BOTTOM + ' ' + (PARA_LEFT + PARA_SKEW) + ',' + BOTTOM,
+                points: [[px(0, 0), TOP], [px(C, 0), TOP], [px(C, L), BOTTOM], [px(0, L), BOTTOM]]
+                    .map(pt => pt.join(',')).join(' '),
                 fill: 'none', stroke, 'stroke-width': 3.2, 'stroke-linejoin': 'round'
             }));
-            for (let p = 1; p < N; p++) {
-                base.appendChild(el('line', {
-                    x1: PARA_LEFT + p * st, y1: TOP, x2: PARA_LEFT + PARA_SKEW + p * st, y2: BOTTOM,
-                    stroke, 'stroke-width': 2.6
-                }));
+            for (let p = 1; p < C; p++) line({ x1: px(p, 0), y1: TOP, x2: px(p, L), y2: BOTTOM });
+            for (let r = 1; r < L; r++) {
+                const y = TOP + r * h;
+                line({ x1: px(0, r), y1: y, x2: px(C, r), y2: y });
             }
         }
         canvas.appendChild(base);
     }
 
-    function render() {
-        canvas.innerHTML = '';
-        drawBase();
-
-        // 解耦：只显示当前类别的数出结果；「全部显示」时显示所有类别但不出徽标
-        const visible = allShown ? order : order.filter(g => g.k === group);
+    // 第 1 步：只显示当前横向类别里已数出的图形 + 可点击热区；1 层演示时显示所有类别
+    function drawHStep() {
+        let maxRow = 0;
+        const visible = allShown ? hOrder : hOrder.filter(g => g.k === hGroup);
         const last = visible[visible.length - 1];
         visible.forEach(g => {
             const layer = el('g', {});
@@ -438,257 +468,486 @@
             if (!allShown) drawBadge(g, layer, strong);
             canvas.appendChild(layer);
         });
-
-        // 悬停预览专用层：只更新这一层，不重建热区，避免鼠标闪烁
         previewLayer = el('g', { 'pointer-events': 'none' });
         canvas.appendChild(previewLayer);
 
-        // 当前类别的可点击图形 + 自动分行「点这里数」胶囊
-        let maxRow = 0;
-        if (!allShown && !allDone()) {
-            const k = group;
-            const st = step();
-            const capW = st * k - 6;
-            const rowLast = []; // 每行最后一个胶囊的起始块号，用来判断同行是否重叠
-            groupStarts(k).forEach(i => {
-                if (counted[k].has(i)) return;
-                // 同行不重叠就放第一行，重叠的才换到下一行
-                let row = rowLast.findIndex(lastStart => st * (i - lastStart) >= capW + 4);
-                if (row < 0) { row = rowLast.length; rowLast.push(i); }
-                else rowLast[row] = i;
-                if (showCaps()) maxRow = Math.max(maxRow, row);
-                const p = shapePoints(k, i);
-                let hit;
-                if (p.type === 'line') {
-                    hit = el('line', {
-                        x1: p.x1, y1: p.y, x2: p.x2, y2: p.y,
-                        stroke: 'transparent', 'stroke-width': 34, 'stroke-linecap': 'round',
-                        style: 'cursor:pointer'
-                    });
-                } else if (p.type === 'rect') {
-                    hit = el('rect', {
-                        x: p.x, y: p.y, width: p.w, height: p.h,
-                        fill: 'transparent', style: 'cursor:pointer'
-                    });
-                } else {
-                    hit = el('polygon', {
-                        points: p.points.map(pt => pt.join(',')).join(' '),
-                        fill: 'transparent', style: 'cursor:pointer'
-                    });
-                }
-                hit.addEventListener('mouseenter', () => showPreview(k, i));
-                hit.addEventListener('mouseleave', hidePreview);
-                hit.addEventListener('click', () => { hidePreview(); countOne(i); });
-                canvas.appendChild(hit);
+        if (allHDone()) return maxRow;
+        const k = hGroup, d = dx();
+        const capW = d * k - 6;
+        const rowLast = [];
+        hStarts(k).forEach(i => {
+            if (hCounted[k].has(i)) return;
+            let row = rowLast.findIndex(lastStart => d * (i - lastStart) >= capW + 4);
+            if (row < 0) { row = rowLast.length; rowLast.push(i); }
+            else rowLast[row] = i;
+            if (showCaps()) maxRow = Math.max(maxRow, row);
+            const p = hShape(k, i);
+            let hit;
+            if (p.type === 'line') {
+                hit = el('line', { x1: p.x1, y1: p.y, x2: p.x2, y2: p.y,
+                    stroke: 'transparent', 'stroke-width': 34, 'stroke-linecap': 'round', style: 'cursor:pointer' });
+            } else if (p.type === 'rect') {
+                hit = el('rect', { x: p.x, y: p.y, width: p.w, height: p.h,
+                    fill: 'transparent', style: 'cursor:pointer' });
+            } else {
+                hit = el('polygon', { points: p.points.map(pt => pt.join(',')).join(' '),
+                    fill: 'transparent', style: 'cursor:pointer' });
+            }
+            hit.addEventListener('mouseenter', () => showPreview(k, i));
+            hit.addEventListener('mouseleave', hidePreview);
+            hit.addEventListener('click', () => { hidePreview(); countH(i); });
+            canvas.appendChild(hit);
 
-                if (showCaps()) {
-                    const capX = (shape === 'para' ? PARA_LEFT + i * st : LEFT + i * st) + 3;
-                    const capY = 308 + row * 22;
-                    const capText = capW >= 85 ? '点这里数' : (capW >= 55 ? '点这里' : '数');
-                    const capG = el('g', { class: 'cap-hint', style: 'cursor:pointer' });
-                    capG.appendChild(el('rect', {
-                        x: capX + 2, y: capY + 3, width: capW, height: 30, rx: 15,
-                        fill: '#94a3b8', 'fill-opacity': 0.2
-                    }));
-                    capG.appendChild(el('rect', {
-                        x: capX, y: capY, width: capW, height: 30, rx: 15,
-                        fill: '#fff', stroke: '#0284c7', 'stroke-width': 2
-                    }));
-                    capG.appendChild(el('text', {
-                        x: capX + capW / 2, y: capY + 17, 'text-anchor': 'middle',
-                        fill: '#0369a1', 'font-size': capW >= 55 ? 12 : 11, 'font-weight': 800,
-                        style: 'pointer-events:none'
-                    }, capText));
-                    capG.addEventListener('mouseenter', () => showPreview(k, i));
-                    capG.addEventListener('mouseleave', hidePreview);
-                    capG.addEventListener('click', () => { hidePreview(); countOne(i); });
-                    canvas.appendChild(capG);
-                }
-            });
+            if (showCaps()) {
+                const capX = (shape === 'para' ? PARA_LEFT + i * d : LEFT + i * d) + 3;
+                const capY = CAP_Y + row * 22;
+                const capText = capW >= 85 ? '点这里数' : (capW >= 55 ? '点这里' : '数');
+                const capG = el('g', { class: 'cap-hint', style: 'cursor:pointer' });
+                capG.appendChild(el('rect', { x: capX + 2, y: capY + 3, width: capW, height: 30, rx: 15,
+                    fill: '#94a3b8', 'fill-opacity': 0.2 }));
+                capG.appendChild(el('rect', { x: capX, y: capY, width: capW, height: 30, rx: 15,
+                    fill: '#fff', stroke: '#0284c7', 'stroke-width': 2 }));
+                capG.appendChild(el('text', { x: capX + capW / 2, y: capY + 17, 'text-anchor': 'middle',
+                    fill: '#0369a1', 'font-size': capW >= 55 ? 12 : 11, 'font-weight': 800,
+                    style: 'pointer-events:none' }, capText));
+                capG.addEventListener('mouseenter', () => showPreview(k, i));
+                capG.addEventListener('mouseleave', hidePreview);
+                capG.addEventListener('click', () => { hidePreview(); countH(i); });
+                canvas.appendChild(capG);
+            }
+        });
+        return maxRow;
+    }
+
+    // 一条竖向色带：dashed = 还没数的虚线轮廓，否则是数过的实线高亮
+    function vBandLayer(b, color, dashed) {
+        const h = dy();
+        const layer = el('g', {});
+        if (b.type === 'line') {
+            layer.appendChild(el('line', { x1: b.x1, y1: b.y, x2: b.x2, y2: b.y,
+                stroke: color, 'stroke-opacity': dashed ? 0.7 : 1,
+                'stroke-width': dashed ? 3.5 : Math.min(11, h * 0.7),
+                'stroke-linecap': 'round', 'stroke-dasharray': dashed ? '9 6' : '' }));
+        } else {
+            const attrs = {
+                fill: color, 'fill-opacity': dashed ? 0.08 : 0.16,
+                stroke: color, 'stroke-opacity': dashed ? 0.8 : 1,
+                'stroke-width': dashed ? 2.6 : 4, 'stroke-linejoin': 'round',
+                'stroke-dasharray': dashed ? '9 6' : ''
+            };
+            if (b.type === 'rect') layer.appendChild(el('rect', Object.assign({ x: b.x, y: b.y, width: b.w, height: b.h, rx: 3 }, attrs)));
+            else layer.appendChild(el('polygon', Object.assign({ points: b.points.map(pt => pt.join(',')).join(' ') }, attrs)));
         }
-        // 四种图形共用统一坐标系，切换题型时位置不会跳动；仅手机/平板把胶囊算进高度
-        const vbTop = 20;
-        const vbBottom = showCaps() && !allShown && !allDone()
-            ? Math.max(316, 308 + maxRow * 22 + 30 + 12)
-            : 316;
-        canvas.setAttribute('viewBox', '0 ' + vbTop + ' 500 ' + (vbBottom - vbTop));
+        return layer;
+    }
+    function vBandLabel(b, color) {
+        const h = dy();
+        const labelH = Math.min(20, Math.max(13, h * 0.82));
+        const fontSize = Math.min(12, Math.max(9, h * 0.65));
+        const g = el('g', { 'pointer-events': 'none' });
+        g.appendChild(el('rect', { x: b.cx - 26, y: b.cy - labelH / 2, width: 52, height: labelH,
+            rx: labelH / 2, fill: '#fff', stroke: color, 'stroke-width': 1.8 }));
+        g.appendChild(el('text', { x: b.cx, y: b.cy + fontSize * 0.35, 'text-anchor': 'middle',
+            fill: color, 'font-size': fontSize, 'font-weight': 800 }, hTotal() + ' 个'));
+        return g;
+    }
+    // 第 2 步：只显示当前类已数出的各层（跨 1 层 = 上下两个单独的一层，各有 10 个），未数的不画轮廓、其他类也不画
+    // 第 3 步：所有组一起显示，用来看「一共几组」
+    function drawVBands() {
+        if (step === 2) {
+            const v = vGroup, color = vColor(v);
+            vOrder.filter(x => x.v === v).forEach(item => {
+                const b = bandGeom(v, item.pos);
+                canvas.appendChild(vBandLayer(b, color, false));
+                canvas.appendChild(vBandLabel(b, color));
+            });
+            return;
+        }
+        vOrder.forEach(item => canvas.appendChild(vBandLayer(bandGeom(item.v, item.pos), item.color, false)));
+    }
 
-        // 分类卡片：每类独立，可直接点击切换去数
+    function render() {
+        canvas.innerHTML = '';
+        drawBase();
+        let maxRow = 0;
+        if (step === 1) maxRow = drawHStep();
+        else drawVBands();
+
+        // 四种图形共用统一坐标系，切换题型时位置不会跳动；仅手机/平板把胶囊算进高度
+        const vbBottom = showCaps() && step === 1 && !allHDone()
+            ? Math.max(VB_BASE, CAP_Y + maxRow * 22 + 30 + 12)
+            : VB_BASE;
+        canvas.setAttribute('viewBox', '0 ' + VB_TOP + ' 500 ' + (vbBottom - VB_TOP));
+
+        renderGroups();
+        updateButtons();
+        updateBoard();
+        updateStageTip();
+    }
+
+    function renderGroups() {
         groupsEl.innerHTML = '';
-        for (let k = 1; k <= N; k++) {
-            const done = groupDone(k);
+        if (step === 3) { groupsEl.style.display = 'none'; return; }
+        groupsEl.style.display = '';
+        const total = step === 1 ? C : L;
+        for (let n = 1; n <= total; n++) {
+            const done = step === 1 ? hDone(n) : vCatDone(n);
+            const cur = step === 1 ? (hGroup === n && !allShown) : vGroup === n;
             const card = document.createElement('div');
-            card.className = 'group-card' + (done ? ' finished' : '') + (k === group && !allShown ? ' current' : '');
-            card.innerHTML = '<div class="group-name">' + catName(k) + '</div>' +
-                '<div class="group-count">' + (done ? counted[k].size + ' 个 ✓' : '已数 ' + counted[k].size + ' / ' + (N - k + 1)) + '</div>';
+            card.className = 'group-card' + (done ? ' finished' : '') + (cur ? ' current' : '');
+            const name = step === 1 ? catName(n) : vCatName(n);
+            const cnt = step === 1 ? (done ? hCatCount(n) + ' 个 ✓' : '已数 ' + hCounted[n].size + ' / ' + hCatCount(n))
+                                  : (done ? vCatCount(n) + ' 处 × ' + hTotal() + ' 个 ✓'
+                                          : '已数 ' + vCounted[n].size + ' / ' + vCatCount(n) + ' 处');
+            card.innerHTML = '<div class="group-name">' + name + '</div><div class="group-count">' + cnt + '</div>';
             const sw = document.createElement('div');
             sw.className = 'swatches';
-            order.filter(g => g.k === k).forEach(g => {
-                const dot = document.createElement('span');
-                dot.className = 'swatch';
-                dot.style.background = g.color;
-                sw.appendChild(dot);
-            });
+            if (step === 1) {
+                hOrder.filter(g => g.k === n).forEach(g => {
+                    const dot = document.createElement('span');
+                    dot.className = 'swatch'; dot.style.background = g.color; sw.appendChild(dot);
+                });
+            } else {
+                vOrder.filter(g => g.v === n).forEach(g => {
+                    const dot = document.createElement('span');
+                    dot.className = 'swatch'; dot.style.background = g.color; sw.appendChild(dot);
+                });
+            }
             card.appendChild(sw);
-            card.addEventListener('click', () => switchGroup(k));
+            card.addEventListener('click', () => step === 1 ? switchHGroup(n) : switchVGroup(n));
             groupsEl.appendChild(card);
         }
+    }
 
-        updateStageTip();
-        if (allShown || allDone()) {
-            countOneBtn.disabled = true;
-            nextGroupBtn.disabled = true;
-            prevGroupBtn.disabled = true;
-        } else {
-            // 「数一个」始终可点：当前类别数完会自动进入下一个未数完的类别
-            countOneBtn.disabled = false;
-            nextGroupBtn.disabled = group >= N;
-            prevGroupBtn.disabled = group <= 1;
-        }
+    function updateButtons() {
+        const hFin = allHDone(), vFin = allVDone();
+        countOneBtn.disabled = (step === 1 && hFin && !useMultiply()) || step === 3;
+        countOneBtn.textContent = step === 1
+            ? (hFin ? (useMultiply() ? '看竖向' : '数完啦') : '数一个')
+            : (step === 2 ? (vFin ? '用乘法' : '数一处') : '数完啦');
+        prevGroupBtn.disabled = step === 3 || (step === 1 ? hGroup <= 1 : vGroup <= 1);
+        nextGroupBtn.disabled = step === 3 || (step === 1 ? hGroup >= C : vGroup >= L);
+        document.querySelectorAll('#stepBar .step-card').forEach(b => {
+            const s = parseInt(b.dataset.step, 10);
+            b.classList.toggle('active', s === step);
+            b.classList.toggle('done', (s === 1 && hFin) || (s === 2 && vFin) || (s === 3 && hFin && vFin));
+        });
+    }
 
-        const sum = sumExpr();
-        if (allShown || allDone()) {
-            sumPanel.classList.add('show');
-            sumFormula.textContent = sum.text;
-            sumFormula.classList.remove('pop');
-            void sumFormula.offsetWidth;
-            sumFormula.classList.add('pop');
-            sumNote.textContent = '一共 ' + sum.total + ' 个' + NAMES[shape] + '！按大小分类数，不重复、不遗漏。';
-        } else {
-            sumPanel.classList.remove('show');
+    function updateBoard() {
+        const hFin = allHDone(), vFin = allVDone();
+        const hp = [], vp = [];
+        for (let k = C; k >= 1; k--) hp.push(k);
+        for (let v = 1; v <= L; v++) vp.push(vCatCount(v));
+        document.getElementById('ftext1').textContent = hp.join(' + ') + ' = ' + (hFin ? hTotal() : '?') + ' 个';
+        if (!useMultiply()) {
+            document.getElementById('frow1').classList.toggle('done', hFin);
+            document.getElementById('frow2').classList.remove('done');
+            document.getElementById('frow3').classList.remove('done', 'pop');
+            document.getElementById('ftext2').textContent = '';
+            document.getElementById('ftext3').textContent = '';
+            methodNote.textContent = hFin
+                ? '一共 ' + hTotal() + ' 个' + NAMES[shape] + '！按大小分类数，不重复、不遗漏。'
+                : '按「由几个小图形拼成」分成 ' + C + ' 类，一类一类加起来。';
+            ruleBox.innerHTML = '<b>数图形规则：</b>按「由几个小图形拼成」分成 ' + C +
+                ' 类，每类从左往右数，每数一个换色高亮；数完一类再数下一类，最后把 ' + C + ' 类加起来。';
+            return;
         }
+        const vProgress = vFin ? '' : '（已数 ' + vOrder.length + ' / ' + vTotal() + ' 处）';
+        document.getElementById('ftext2').textContent = (isStack()
+            ? vp.join(' + ') + ' = ' + (vFin ? vTotal() : '?') + ' 组'
+            : L + ' ' + (shape === 'triangle' ? '条横线' : '条线段') + '，每层都同样多 = ' + (vFin ? vTotal() : '?') + ' 组') + vProgress;
+        document.getElementById('frow1').classList.toggle('done', hFin);
+        document.getElementById('frow2').classList.toggle('done', vFin);
+        const f3 = document.getElementById('frow3');
+        const showAnswer = step === 3 && hFin && vFin;
+        document.getElementById('ftext3').textContent = showAnswer
+            ? hTotal() + ' × ' + vTotal() + ' = ' + grandTotal() + ' 个' + NAMES[shape]
+            : '? × ? = ?';
+        f3.classList.toggle('done', showAnswer);
+        if (!showAnswer) f3.classList.remove('pop');
+        else if (!f3.classList.contains('pop')) { void f3.offsetWidth; f3.classList.add('pop'); }
+        const naive = vTotal() <= 4 ? Array(vTotal()).fill(hTotal()).join(' + ')
+                                   : hTotal() + ' + ' + hTotal() + ' + …（' + vTotal() + ' 个 ' + hTotal() + '）';
+        if (step === 1) methodNote.textContent = '① 只数一层：按「由几个小图形拼成」分类，一类一类数，数清一层就够啦。';
+        else if (step === 2) methodNote.textContent = isStack()
+            ? '② 竖向跨层还能拼成大的：跨 1 层有 ' + L + ' 处、跨 2 层有 ' + (L - 1) + ' 处……每一处都有一层的 ' + hTotal() + ' 个。'
+            : '② ' + (shape === 'triangle' ? '三角形都要用顶点，底边可在 ' + L + ' 条横线里选' : 'L 条线段一模一样') + '：每一处都是同样的 ' + hTotal() + ' 个。';
+        else methodNote.textContent = showAnswer
+            ? '③ 用乘法，不要写成 ' + naive + '，更不要一个个去穷举 ' + grandTotal() + ' 个！方法：数一层 ' + hTotal() + ' 个 → 竖向 ' + vTotal() + ' 组 → 乘起来。'
+            : '③ 先做完 ① ② 两步，再用乘法算总数。';
+        ruleBox.innerHTML = '<b>方法（三步）：</b>① 只数一层，按大小分类；② 再看竖向，' +
+            (isStack() ? '跨层也能拼成大的，组数也按 1+2+…+层数 来数' : '每层都一样多，就是层数那么多组') +
+            '；③ <b>用乘法</b>：一层的个数 × 竖向组数，不是一个个数、也不是一层层加。现在是 ' + C + ' 列 × ' + L + ' 层。';
     }
 
     function updateStageTip() {
-        if (allShown || allDone()) {
+        if (!useMultiply()) {
+            if (allHDone()) {
+                stageTip.className = 'stage-tip done';
+                stageTip.textContent = '全部数完：' + hExpr() + ' 个';
+            } else {
+                stageTip.className = 'stage-tip';
+                stageTip.textContent = '第 ' + hGroup + ' 类：' + catName(hGroup) + NAMES[shape] + '（' + hCatCount(hGroup) + ' 个）';
+            }
+            return;
+        }
+        if (step === 3 && allHDone() && allVDone()) {
             stageTip.className = 'stage-tip done';
-            stageTip.textContent = '全部数完：' + sumExpr().text + ' 个';
+            stageTip.textContent = '方法：' + hTotal() + ' × ' + vTotal() + ' = ' + grandTotal() + ' 个';
         } else {
             stageTip.className = 'stage-tip';
-            stageTip.textContent = '第 ' + group + ' 类：' + catName(group) + NAMES[shape] + '（' + (N - group + 1) + ' 个）';
+            if (step === 1) stageTip.textContent = allHDone()
+                ? '第 1 步数完：一层 ' + hTotal() + ' 个，点「看竖向」'
+                : '第 1 步：只数一层 · 第 ' + hGroup + ' 类（' + catName(hGroup) + '，' + hCatCount(hGroup) + ' 个）';
+            else if (step === 2) stageTip.textContent = '第 2 步：' + vCatName(vGroup) + ' · 已数 ' +
+                vCounted[vGroup].size + ' / ' + vCatCount(vGroup) + ' 处，每处 ' + hTotal() + ' 个';
+            else stageTip.textContent = '第 3 步：一层 × 竖向组数';
         }
     }
+
     function showPreview(k, i) {
         hidePreview();
         if (!previewLayer) return;
-        const p = shapePoints(k, i);
-        const color = nextColor();
+        const p = hShape(k, i);
+        const color = paletteColor(hOrder.length);
         const g = el('g', {});
         shapeElement({ k, i, color }, g, 'preview');
         previewLayer.appendChild(g);
         const label = el('g', {});
-        label.appendChild(el('rect', {
-            x: p.cx - 58, y: p.cy - 15, width: 116, height: 30, rx: 15,
-            fill: color, 'fill-opacity': 0.96
-        }));
-        label.appendChild(el('text', {
-            x: p.cx, y: p.cy + 5, 'text-anchor': 'middle',
-            fill: '#fff', 'font-size': 13, 'font-weight': 800
-        }, catName(k)));
+        label.appendChild(el('rect', { x: p.cx - 58, y: p.cy - 15, width: 116, height: 30, rx: 15,
+            fill: color, 'fill-opacity': 0.96 }));
+        label.appendChild(el('text', { x: p.cx, y: p.cy + 5, 'text-anchor': 'middle',
+            fill: '#fff', 'font-size': 13, 'font-weight': 800 }, catName(k) + (useMultiply() ? '（一层）' : '')));
         previewLayer.appendChild(label);
         stageTip.textContent = '预览：' + catName(k) + NAMES[shape] + '，点一下就数出它';
     }
-    function hidePreview() {
-        if (previewLayer) previewLayer.innerHTML = '';
-        updateStageTip();
-    }
-    function switchGroup(k) {
-        if (k < 1 || k > N) return;
-        allShown = false;
-        group = k;
-        hidePreview();
-        setStatus('现在数第 ' + k + ' 类：' + catName(k) + '的' + NAMES[shape] + '。');
+    function hidePreview() { if (previewLayer) previewLayer.innerHTML = ''; updateStageTip(); }
+    function setStatus(msg, ok) { statusMsg.className = 'status-msg' + (ok ? ' ok' : ''); statusMsg.textContent = msg; }
+
+    function switchHGroup(k) {
+        if (k < 1 || k > C) return;
+        step = 1; hGroup = k; allShown = false; hidePreview();
+        setStatus('现在数第 ' + k + ' 类：' + catName(k) + '的' + NAMES[shape] + (useMultiply() ? '（只数一层）' : '') + '。');
         render();
     }
-    function setStatus(msg, ok) {
-        statusMsg.className = 'status-msg' + (ok ? ' ok' : '');
-        statusMsg.textContent = msg;
+    function switchVGroup(v) {
+        if (!useMultiply() || v < 1 || v > L) return;
+        step = 2; vGroup = v;
+        hidePreview();
+        setStatus('已切换到「' + vCatName(v) + '」：共 ' + vCatCount(v) + ' 处，已数 ' + vCounted[v].size +
+            ' 处；画布只显示这一类的各处，每处都是 ' + hTotal() + ' 个。');
+        render();
+    }
+    function goStep(s) {
+        step = useMultiply() ? Math.max(1, Math.min(3, s)) : 1;
+        hidePreview();
+        render();
+        // 刚进第 2 步就显示第 1 处，画布不留空白
+        if (step === 2 && vOrder.length === 0) countV(1, 0);
     }
 
-    function countOne(start) {
-        if (allShown || allDone()) return;
+    function countH(i) {
+        if (step !== 1 || allHDone()) return;
+        allShown = false;
         hidePreview();
-        const k = group;
-        if (counted[k].has(start)) return;
-        counted[k].add(start);
-        order.push({ k, i: start, color: nextColor(), seq: counted[k].size });
-
-        if (groupDone(k)) {
-            setStatus('第 ' + k + ' 类数完啦，一共 ' + (N - k + 1) + ' 个！可以点上面任意一类继续数。', true);
+        const k = hGroup;
+        if (hCounted[k].has(i)) return;
+        hCounted[k].add(i);
+        hOrder.push({ k, i, color: paletteColor(hOrder.length), seq: hCounted[k].size });
+        if (allHDone()) {
+            // 最后一个也要停在第 1 步显示出来，再点「看竖向」进入第 2 步
+            setStatus(useMultiply()
+                ? '一层 ' + hTotal() + ' 个数完啦，最后这个「' + catName(k) + '」也看清了；点「看竖向」继续。'
+                : '全部数完：' + hExpr() + ' 个' + NAMES[shape] + '！按大小分类数，不重复、不遗漏。', true);
+            render();
         } else {
-            setStatus('已数出第 ' + k + ' 类的第 ' + counted[k].size + ' 个' + NAMES[shape] + '，换一种颜色继续～');
+            setStatus(hDone(k)
+                ? '第 ' + k + ' 类数完：' + hCatCount(k) + ' 个；一类一类数，不会漏。'
+                : '已数出第 ' + k + ' 类的第 ' + hCounted[k].size + ' 个' + NAMES[shape] + '，换一种颜色继续～');
+            render();
+        }
+    }
+    function countV(v, pos) {
+        if (!useMultiply() || step !== 2 || vCounted[v].has(pos)) return;
+        vCounted[v].add(pos);
+        vOrder.push({ v, pos, color: vColor(v) });
+        vGroup = v;
+        if (allVDone()) {
+            // 最后一处也要停在第 2 步显示出来，再点「用乘法」进入第 3 步
+            setStatus('最后「' + vCatName(v) + '」' + (isStack() && v === L ? '（全部大的）' : '') +
+                '这一处也看清啦；竖向共 ' + vTotal() + ' 处，点「用乘法」看算式。', true);
+        } else if (vCatDone(v)) {
+            setStatus('「' + vCatName(v) + '」的 ' + vCatCount(v) + ' 处都数过啦，每处都是 ' + hTotal() +
+                ' 个；已数 ' + vOrder.length + ' / ' + vTotal() + ' 处，接着数「' + vCatName(v + 1) + '」。', true);
+        } else {
+            setStatus('「' + vCatName(v) + '」第 ' + (pos + 1) + ' / ' + vCatCount(v) +
+                ' 处，每处 ' + hTotal() + ' 个；已数 ' + vOrder.length + ' / ' + vTotal() + ' 处。', true);
         }
         render();
     }
-
-    function setN(n) {
-        N = n;
-        document.querySelectorAll('#sizeBar .size-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.n, 10) === n));
-        ruleBox.innerHTML = '<b>数图形规则：</b>按「由几个小图形拼成」分成 ' + N + ' 类，每类从左往右数，每数一个换色高亮；数完一类再数下一类，最后把 ' + N + ' 类加起来。';
-        initCounted();
-        setStatus('现在有 ' + N + ' 个小图形，从 1 个小的开始数～');
-        render();
-    }
-
-    countOneBtn.addEventListener('click', () => {
-        if (allShown || allDone()) return;
-        // 从当前类别往后找第一个还没数完的类别，自动切换并数一个
-        for (let offset = 0; offset < N; offset++) {
-            const k = group + offset <= N ? group + offset : group + offset - N;
-            const next = groupStarts(k).find(i => !counted[k].has(i));
-            if (next !== undefined) {
-                group = k;
-                countOne(next);
+    // 「数一个 / 看竖向 / 数一处 / 用乘法」：第 2 步优先数当前类，画布只显示当前类已数出的各层
+    function countAction() {
+        if (step === 1) {
+            if (allHDone()) {
+                if (useMultiply()) {
+                    goStep(2);
+                    setStatus('进入第 2 步：「' + vCatName(1) + '」第 1 处亮起，每处 ' + hTotal() +
+                        ' 个；「' + vCatName(1) + '」有 ' + vCatCount(1) + ' 处，点「数一处」继续。', true);
+                }
                 return;
             }
+            for (let off = 0; off < C; off++) {
+                const k = hGroup + off <= C ? hGroup + off : hGroup + off - C;
+                const next = hStarts(k).find(i => !hCounted[k].has(i));
+                if (next !== undefined) { hGroup = k; countH(next); return; }
+            }
+        } else if (step === 2) {
+            if (allVDone()) {
+                goStep(3);
+                setStatus('竖向共 ' + vTotal() + ' 处：' + hTotal() + ' × ' + vTotal() + ' = ' + grandTotal() + ' 个' + NAMES[shape] + '！', true);
+                return;
+            }
+            // 先在当前选中的类里找下一处，当前类数完才顺着往后
+            let next = null;
+            for (let pos = 0; pos < vCatCount(vGroup); pos++) {
+                if (!vCounted[vGroup].has(pos)) { next = { v: vGroup, pos }; break; }
+            }
+            if (!next) next = vPlanned().find(p => !vCounted[p.v].has(p.pos));
+            if (next) countV(next.v, next.pos);
         }
+    }
+
+    function buildSizeBar(bar, label, unit, handler) {
+        bar.innerHTML = '<span class="size-label">' + label + '</span>';
+        for (let n = 1; n <= 9; n++) {
+            const b = document.createElement('button');
+            b.className = 'size-btn'; b.dataset.n = n; b.type = 'button'; b.textContent = n + ' ' + unit;
+            b.addEventListener('click', () => handler(n));
+            bar.appendChild(b);
+        }
+        return bar;
+    }
+    function syncSizeBars() {
+        [document.getElementById('colBar'), document.getElementById('layerBar')].forEach((bar, idx) => {
+            const n = idx === 0 ? C : L;
+            bar.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.n, 10) === n));
+        });
+    }
+    // 1 层：回到「按大小分类，一类一类加起来」；2 层及以上才出现三步乘法
+    function syncAppearance() {
+        const mul = useMultiply();
+        document.title = mul ? '数图形 · 先数一层，再用乘法' : '数图形 · 按规则数不重复不遗漏';
+        heroTitle.textContent = document.title;
+        heroSub.textContent = mul
+            ? '先数清一层里有多少个；两层以上再看竖向有几组，最后用乘法算总数——不靠一个一个去穷举。'
+            : '先按大小分类，再一类一类地数；每数一个就换一种颜色高亮，数完一类再加起来。';
+        stepBar.style.display = mul ? '' : 'none';
+        boardTitle.textContent = mul ? '方法算式：一层 × 竖向组数' : '分类数完，把它们加起来';
+        document.getElementById('frow2').style.display = mul ? '' : 'none';
+        document.getElementById('frow3').style.display = mul ? '' : 'none';
+    }
+    function loadPrefs() {
+        try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            const p = JSON.parse(raw);
+            if (p && NAMES[p.shape]) shape = p.shape;
+            if (p && Number.isInteger(p.C) && p.C >= 1 && p.C <= 9) C = p.C;
+            if (p && Number.isInteger(p.L) && p.L >= 1 && p.L <= 9) L = p.L;
+        } catch (e) { /* 隐私模式或 file:// 下不可用时沿用默认 */ }
+    }
+    function savePrefs() {
+        try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ shape, C, L })); }
+        catch (e) { /* 忽略存储不可用 */ }
+    }
+    function syncShapeTabs() {
+        document.querySelectorAll('#shapeTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.shape === shape));
+    }
+    function changeSize() {
+        savePrefs();
+        syncSizeBars();
+        syncAppearance();
+        initAll();
+        setStatus(useMultiply()
+            ? '现在是 ' + C + ' 列 × ' + L + ' 层：先数一层，再看竖向，最后用乘法～'
+            : '现在有 ' + C + ' 个小图形，从 1 个小的开始数～');
+        render();
+    }
+
+    countOneBtn.addEventListener('click', countAction);
+    nextGroupBtn.addEventListener('click', () => step === 1 ? switchHGroup(hGroup + 1) : switchVGroup(vGroup + 1));
+    prevGroupBtn.addEventListener('click', () => step === 1 ? switchHGroup(hGroup - 1) : switchVGroup(vGroup - 1));
+    document.querySelectorAll('#stepBar .step-card').forEach(b => {
+        b.addEventListener('click', () => {
+            const s = parseInt(b.dataset.step, 10);
+            goStep(s);
+            setStatus(s === 1 ? '回到第 1 步：只数一层，按大小分类。'
+                : (s === 2 ? '第 2 步：一类一类切换，画布只显示当前类已数出的各层，每处 ' + hTotal() + ' 个。'
+                           : '第 3 步：用乘法 ' + hTotal() + ' × ' + vTotal() + '。'));
+        });
     });
-    nextGroupBtn.addEventListener('click', () => switchGroup(group + 1));
-    prevGroupBtn.addEventListener('click', () => switchGroup(group - 1));
-    // 重新数：只清空当前类别，其他类别已数的结果保留
+    // 一键演示：把两步方法的结果直接铺出来，方便讲解，不穷举每一个图形；1 层时只做分类相加
+    document.getElementById('demoBtn').addEventListener('click', () => {
+        initAll();
+        for (let k = 1; k <= C; k++) hStarts(k).forEach(i => {
+            hCounted[k].add(i);
+            hOrder.push({ k, i, color: paletteColor(hOrder.length), seq: hCounted[k].size });
+        });
+        if (!useMultiply()) {
+            allShown = true;
+            render();
+            setStatus('全部 ' + hTotal() + ' 个都数出来啦：' + hExpr() + '。', true);
+            return;
+        }
+        vPlanned().forEach(p => { vCounted[p.v].add(p.pos); vOrder.push({ v: p.v, pos: p.pos, color: vColor(p.v) }); });
+        goStep(3);
+        setStatus('方法演示：一层 ' + hTotal() + ' 个 × 竖向 ' + vTotal() + ' 组 = ' + grandTotal() + ' 个' + NAMES[shape] + '。', true);
+    });
+    // 重新数：只清空当前类别 / 当前组
     document.getElementById('resetBtn').addEventListener('click', () => {
-        const k = group;
-        allShown = false;
-        counted[k] = new Set();
-        order = order.filter(g => g.k !== k);
-        hidePreview();
-        setStatus('已清空第 ' + k + ' 类，重新数' + catName(k) + NAMES[shape] + '～');
-        render();
-    });
-    // 重置：全部类别清空，回到最初状态
-    document.getElementById('resetAllBtn').addEventListener('click', () => {
-        initCounted();
-        hidePreview();
-        setStatus('已全部重置，先数 1 个小的' + NAMES[shape] + '～');
-        render();
-    });
-    document.getElementById('showAllBtn').addEventListener('click', () => {
-        initCounted();
-        for (let k = 1; k <= N; k++) {
-            groupStarts(k).forEach(i => {
-                counted[k].add(i);
-                order.push({ k, i, color: nextColor(), seq: counted[k].size });
-            });
+        if (step === 1) {
+            allShown = false;
+            hCounted[hGroup] = new Set();
+            hOrder = hOrder.filter(g => g.k !== hGroup);
+            setStatus('已清空第 ' + hGroup + ' 类，重新数' + catName(hGroup) + NAMES[shape] + '～');
+        } else if (step === 2) {
+            vCounted[vGroup] = new Set();
+            vOrder = vOrder.filter(x => x.v !== vGroup);
+            setStatus('已清空「' + vCatName(vGroup) + '」，重新数这一类～');
+        } else {
+            initAll();
+            setStatus('回到第 1 步，重新数一层～');
         }
-        allShown = true;
-        const sum = sumExpr();
-        setStatus('全部 ' + sum.total + ' 个都高亮显示啦：' + sum.text + '。', true);
+        hidePreview();
+        render();
+    });
+    document.getElementById('resetAllBtn').addEventListener('click', () => {
+        initAll(); hidePreview();
+        setStatus(useMultiply() ? '已全部重置，先数一层的 1 个小的' + NAMES[shape] + '～'
+                                : '已全部重置，从 1 个小的' + NAMES[shape] + '开始数～');
         render();
     });
     document.querySelectorAll('#shapeTabs .tab').forEach(btn => {
         btn.addEventListener('click', () => {
             shape = btn.dataset.shape;
-            document.querySelectorAll('#shapeTabs .tab').forEach(b => b.classList.toggle('active', b === btn));
-            initCounted();
-            setStatus('切换到' + NAMES[shape] + '，从 1 个小的开始数～');
+            savePrefs();
+            syncShapeTabs();
+            initAll();
+            setStatus(useMultiply() ? '切换到' + NAMES[shape] + '（' + C + ' 列 × ' + L + ' 层），先数一层～'
+                                   : '切换到' + NAMES[shape] + '，从 1 个小的开始数～');
             render();
         });
     });
-    document.querySelectorAll('#sizeBar .size-btn').forEach(btn => {
-        btn.addEventListener('click', () => setN(parseInt(btn.dataset.n, 10)));
-    });
 
-    setN(4);
+    buildSizeBar(document.getElementById('colBar'), '每行小图形', '个', n => { C = n; changeSize(); });
+    buildSizeBar(document.getElementById('layerBar'), '竖向层数', '层', n => { L = n; changeSize(); });
+    loadPrefs();
+    syncShapeTabs();
+    syncSizeBars();
+    syncAppearance();
+    initAll();
+    render();
 })();
 </script>
 </body>
