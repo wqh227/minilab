@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数图形 · 按规则数不重复不遗漏</title>
+<style>
+    :root {
+        --ink: #16233c;
+        --muted: #64748b;
+        --line: #e2e8f0;
+        --blue: #0284c7;
+        --blue-deep: #0369a1;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; overflow-x: hidden; }
+    body {
+        font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        color: var(--ink);
+        background: linear-gradient(160deg, #f0f9ff 0%, #f8fafc 60%, #fffbeb 100%);
+        min-height: 100vh;
+    }
+    .hero {
+        background: linear-gradient(125deg, #0c4a6e 0%, #0369a1 55%, #0ea5e9 100%);
+        color: #fff; padding: 10px 20px 28px;
+    }
+    .hero-inner { max-width: 900px; margin: 0 auto; }
+    .hero h1 { margin: 0 0 4px; font-size: clamp(23px, 4vw, 30px); letter-spacing: .5px; }
+    .hero p { margin: 0; color: #dbeafe; font-size: 13px; line-height: 1.5; }
+    .main { max-width: 900px; margin: -22px auto 0; padding: 0 16px 2px; position: relative; }
+    .card {
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 18px;
+        box-shadow: 0 14px 40px rgba(3,105,161,.12); padding: 12px;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
+    .tab {
+        border: 1px solid #e2e8f0; border-radius: 11px; padding: 7px 6px;
+        background: #fff; color: var(--muted); font: inherit;
+        font-size: 14px; font-weight: 800; cursor: pointer;
+        box-shadow: 0 4px 14px rgba(3,105,161,.06);
+        transition: transform .15s ease, background .15s ease;
+    }
+    .tab:hover { transform: translateY(-2px); }
+    .tab.active {
+        background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff;
+        border-color: transparent; box-shadow: 0 6px 16px rgba(2,132,199,.28);
+    }
+    .size-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .size-label { font-size: 13px; font-weight: 800; color: var(--muted); margin-right: 2px; }
+    .size-btn {
+        border: 1px solid #e2e8f0; border-radius: 9px; padding: 5px 10px;
+        background: #fff; color: var(--muted); font: inherit;
+        font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .size-btn.active { background: #e0f2fe; border-color: #7dd3fc; color: var(--blue-deep); box-shadow: 0 3px 10px rgba(2,132,199,.12); }
+    .rule-box {
+        padding: 6px 10px; border-radius: 11px; margin-bottom: 6px;
+        background: #fffbeb; border: 1px solid #fde68a;
+        color: #92400e; font-size: 12px; line-height: 1.5; font-weight: 600;
+    }
+    .rule-box b { color: #b45309; }
+
+    .stage {
+        position: relative; width: 100%; margin: 0 auto;
+        border: 1px solid #e2e8f0; border-radius: 16px;
+        background: linear-gradient(180deg, #f8fbff 0%, #fff 100%);
+        padding: 2px; overflow: hidden;
+    }
+    #canvas { display: block; width: 100%; height: auto; touch-action: manipulation; }
+    /* 电脑端按视口高度放大画布，四种图形共用同一坐标系，位置保持一致 */
+    @media (min-width: 641px) {
+        .stage { height: min(52vh, 420px); display: flex; align-items: center; justify-content: center; }
+        #canvas { width: 100%; height: 100%; }
+    }
+    @media (min-width: 641px) and (max-height: 720px) {
+        .main { padding-bottom: 0; }
+        .stage { height: min(43vh, 295px); }
+    }
+    .stage-tip {
+        position: absolute; left: 14px; top: 12px;
+        font-size: 13px; font-weight: 800; color: var(--blue-deep);
+        background: rgba(255,255,255,.92); border: 1px solid #bae6fd;
+        border-radius: 999px; padding: 5px 12px; pointer-events: none;
+    }
+    .stage-tip.done { color: #15803d; border-color: #bbf7d0; background: rgba(240,253,244,.95); }
+    /* 电脑有鼠标：悬停即可预览，不显示「点这里数」；手机、平板触摸设备显示 */
+    .cap-hint { display: none; }
+    @media (hover: none), (pointer: coarse), (max-width: 1024px) {
+        .cap-hint { display: inline; }
+    }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+    .btn {
+        border: none; border-radius: 10px; padding: 7px 14px; font: inherit;
+        font-size: 14px; font-weight: 800; cursor: pointer;
+        transition: transform .15s ease, filter .15s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.04); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff; box-shadow: 0 6px 16px rgba(2,132,199,.3); }
+    .btn-next { background: linear-gradient(135deg, #43a5f0, #2980b9); color: #fff; box-shadow: 0 6px 16px rgba(41,128,185,.3); }
+    .btn-ghost { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .spacer { flex: 1; }
+
+    .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+    .group-card {
+        border: 2px solid #e2e8f0; border-radius: 12px; padding: 6px 8px;
+        background: #f8fafc; text-align: center; cursor: pointer;
+        transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    }
+    .group-card:hover { transform: translateY(-2px); }
+    .group-card.current {
+        border-color: #0ea5e9; background: #f0f9ff;
+        box-shadow: 0 6px 18px rgba(14,165,233,.16);
+    }
+    .group-card.finished { background: #f8fafc; }
+    .group-name { font-size: 13px; font-weight: 800; color: var(--ink); }
+    .group-count { margin-top: 3px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .group-card.current .group-count { color: var(--blue-deep); }
+    .group-card.finished .group-count { color: #15803d; }
+    .swatches { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; margin-top: 4px; min-height: 8px; }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
+
+    .sum-panel {
+        margin-top: 8px; padding: 8px 12px; border-radius: 13px; text-align: center;
+        background: linear-gradient(120deg, #eff6ff, #fffbeb); border: 1px solid #bfdbfe;
+        display: none;
+    }
+    .sum-panel.show { display: block; }
+    .sum-title { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .sum-formula {
+        margin: 4px 0; font-size: clamp(20px, 4vw, 28px); font-weight: 900;
+        color: var(--blue-deep); letter-spacing: 1px;
+    }
+    .sum-formula.pop { animation: surprise .6s cubic-bezier(.2, .9, .25, 1.2); }
+    @keyframes surprise {
+        0% { transform: scale(.6) rotate(-4deg); opacity: .3; }
+        55% { transform: scale(1.18) rotate(2deg); opacity: 1; }
+        100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    .sum-note { font-size: 13px; color: #475569; font-weight: 600; }
+    .status-msg {
+        margin-top: 6px; min-height: 20px; text-align: center;
+        font-size: 13px; font-weight: 800; color: var(--blue-deep);
+    }
+    .status-msg.ok { color: #15803d; }
+
+    @media (max-width: 640px) {
+        .hero { padding: 18px 16px 22px; }
+        .main { margin: -16px auto 0; padding: 0 12px 28px; }
+        .card { padding: 14px; }
+        .tabs { grid-template-columns: repeat(2, 1fr); gap: 7px; }
+        .tab { font-size: 14px; padding: 10px 6px; }
+        .size-btn { padding: 6px 11px; }
+        .stage-tip { font-size: 12px; left: 8px; top: 8px; padding: 4px 9px; }
+        .toolbar { gap: 8px; }
+        .btn { flex: 1 1 auto; padding: 10px 12px; font-size: 13px; }
+        .groups { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    }
+</style>
+</head>
+<body>
+<header class="hero">
+    <div class="hero-inner">
+        <h1>数图形 · 按规则数不重复不遗漏</h1>
+        <p>先按大小分类，再一类一类地数；每数一个就换一种颜色高亮，数完一类再加起来。</p>
+    </div>
+</header>
+
+<main class="main">
+    <div class="tabs" id="shapeTabs">
+        <button class="tab active" data-shape="triangle" type="button">三角形</button>
+        <button class="tab" data-shape="segment" type="button">线段</button>
+        <button class="tab" data-shape="rect" type="button">长方形</button>
+        <button class="tab" data-shape="para" type="button">平行四边形</button>
+    </div>
+
+    <section class="card">
+        <div class="size-bar" id="sizeBar">
+            <span class="size-label">小图形个数</span>
+            <button class="size-btn" data-n="1" type="button">1 个</button>
+            <button class="size-btn" data-n="2" type="button">2 个</button>
+            <button class="size-btn" data-n="3" type="button">3 个</button>
+            <button class="size-btn active" data-n="4" type="button">4 个</button>
+            <button class="size-btn" data-n="5" type="button">5 个</button>
+            <button class="size-btn" data-n="6" type="button">6 个</button>
+            <button class="size-btn" data-n="7" type="button">7 个</button>
+            <button class="size-btn" data-n="8" type="button">8 个</button>
+            <button class="size-btn" data-n="9" type="button">9 个</button>
+        </div>
+        <div class="rule-box" id="ruleBox"></div>
+
+        <div class="stage">
+            <div class="stage-tip" id="stageTip">第 1 类：数 1 个小图形</div>
+            <svg id="canvas" viewBox="0 20 500 296" aria-label="数图形示意图"></svg>
+        </div>
+
+        <div class="toolbar">
+            <button class="btn btn-primary" id="countOneBtn" type="button">数一个</button>
+            <button class="btn btn-ghost" id="prevGroupBtn" type="button">上一类</button>
+            <button class="btn btn-next" id="nextGroupBtn" type="button">下一类</button>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost" id="showAllBtn" type="button">全部显示</button>
+            <button class="btn btn-ghost" id="resetBtn" type="button">重新数</button>
+            <button class="btn btn-ghost" id="resetAllBtn" type="button">重置</button>
+        </div>
+
+        <div class="groups" id="groups"></div>
+        <div class="status-msg" id="statusMsg">点「数一个」，或直接点图形来数～</div>
+
+        <div class="sum-panel" id="sumPanel">
+            <div class="sum-title">分类数完，把它们加起来</div>
+            <div class="sum-formula" id="sumFormula"></div>
+            <div class="sum-note" id="sumNote"></div>
+        </div>
+    </section>
+</main>
+
+<script>
+(function () {
+    const PALETTE = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4',
+                     '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6', '#f59e0b'];
+    const NAMES = {
+        triangle: '三角形',
+        segment: '线段',
+        rect: '长方形',
+        para: '平行四边形'
+    };
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const LEFT = 60, RIGHT = 440, TOP = 82, BOTTOM = 292;
+    const PARA_LEFT = 40, PARA_RIGHT = 400, PARA_SKEW = 60;
+
+    const canvas = document.getElementById('canvas');
+    const stageTip = document.getElementById('stageTip');
+    const groupsEl = document.getElementById('groups');
+    const statusMsg = document.getElementById('statusMsg');
+    const ruleBox = document.getElementById('ruleBox');
+    const sumPanel = document.getElementById('sumPanel');
+    const sumFormula = document.getElementById('sumFormula');
+    const sumNote = document.getElementById('sumNote');
+    const countOneBtn = document.getElementById('countOneBtn');
+    const nextGroupBtn = document.getElementById('nextGroupBtn');
+    const prevGroupBtn = document.getElementById('prevGroupBtn');
+
+    let shape = 'triangle';
+    let N = 4;                     // 小图形个数：1~9
+    let group = 1;                 // 当前类别：由几个小图形拼成（1~N）
+    let counted = {};              // {1:Set(start), ...}
+    let order = [];                // [{k, i, color, seq}] color 每次数换色，seq 为类内序号
+    let allShown = false;
+    let previewLayer = null;
+
+    function step() { return shape === 'para' ? (PARA_RIGHT - PARA_LEFT) / N : (RIGHT - LEFT) / N; }
+    function showCaps() {
+        return window.matchMedia('(hover: none), (pointer: coarse), (max-width: 1024px)').matches;
+    }
+    function catName(k) { return k === 1 ? '1 个小的' : k + ' 个拼成的'; }
+    function groupStarts(k) {
+        const arr = [];
+        for (let i = 0; i <= N - k; i++) arr.push(i);
+        return arr;
+    }
+    function groupDone(k) { return counted[k].size === N - k + 1; }
+    function allDone() {
+        for (let k = 1; k <= N; k++) if (!groupDone(k)) return false;
+        return true;
+    }
+    function nextColor() {
+        const idx = order.length;
+        return idx < PALETTE.length ? PALETTE[idx] : 'hsl(' + ((idx * 137.5) % 360) + ', 72%, 48%)';
+    }
+    function sumExpr() {
+        const parts = [];
+        let total = 0;
+        for (let k = N; k >= 1; k--) { parts.push(k); total += k; }
+        return { text: parts.join(' + ') + ' = ' + total, total: total };
+    }
+    function initCounted() {
+        counted = {};
+        for (let k = 1; k <= N; k++) counted[k] = new Set();
+        order = [];
+        group = 1;
+        allShown = false;
+        previewLayer = null;
+    }
+
+    function el(tag, attrs, text) {
+        const node = document.createElementNS(SVG_NS, tag);
+        Object.keys(attrs).forEach(k => node.setAttribute(k, attrs[k]));
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
+    // 区间 [i, i+k-1] 对应的几何图形
+    function shapePoints(k, i) {
+        const j = i + k; // 右边界块号
+        const st = step();
+        if (shape === 'segment') {
+            const x1 = LEFT + i * st, x2 = LEFT + j * st, y = 175;
+            return { type: 'line', x1, x2, y, cx: (x1 + x2) / 2, cy: y - 34 };
+        }
+        if (shape === 'triangle') {
+            const apex = { x: 250, y: TOP };
+            const x1 = LEFT + i * st, x2 = LEFT + j * st;
+            return {
+                type: 'poly',
+                points: [[apex.x, apex.y], [x1, BOTTOM], [x2, BOTTOM]],
+                // 重心位置：距三条边最远，徽标不会碰到边
+                cx: (apex.x + x1 + x2) / 3, cy: (apex.y + BOTTOM * 2) / 3
+            };
+        }
+        if (shape === 'rect') {
+            const x1 = LEFT + i * st, x2 = LEFT + j * st;
+            return {
+                type: 'rect',
+                x: x1, y: TOP, w: x2 - x1, h: BOTTOM - TOP,
+                cx: (x1 + x2) / 2, cy: (TOP + BOTTOM) / 2
+            };
+        }
+        // 平行四边形：顶边整体左移，底边整体右移，形成倾斜
+        const topX = PARA_LEFT + i * st, botX = PARA_LEFT + PARA_SKEW + i * st;
+        const width = st * k;
+        return {
+            type: 'poly',
+            points: [[topX, TOP], [topX + width, TOP], [botX + width, BOTTOM], [botX, BOTTOM]],
+            cx: (topX + botX) / 2 + width / 2, cy: (TOP + BOTTOM) / 2
+        };
+    }
+
+    // mode: 'faint' 已数过保留淡痕 | 'strong' 刚数出鲜明高亮 | 'preview' 悬停临时预览
+    function shapeElement(g, layer, mode) {
+        const p = shapePoints(g.k, g.i);
+        const strong = mode === 'strong';
+        const preview = mode === 'preview';
+        const common = {
+            fill: p.type === 'line' ? 'none' : g.color,
+            'fill-opacity': strong ? 0.30 : (preview ? 0.24 : 0.07),
+            stroke: g.color,
+            'stroke-opacity': strong || preview ? 1 : 0.48,
+            'stroke-width': strong ? 4.5 : (preview ? 3.5 : 2),
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round'
+        };
+        if (preview) common['stroke-dasharray'] = '9 5';
+        if (p.type === 'line') {
+            layer.appendChild(el('line', {
+                x1: p.x1, y1: p.y, x2: p.x2, y2: p.y,
+                stroke: g.color, 'stroke-opacity': strong || preview ? 1 : 0.5,
+                'stroke-width': strong ? 9 : (preview ? 7 : 4), 'stroke-linecap': 'round',
+                'stroke-dasharray': preview ? '12 6' : ''
+            }));
+            [[p.x1, p.y], [p.x2, p.y]].forEach(([x, y]) => {
+                layer.appendChild(el('circle', {
+                    cx: x, cy: y, r: strong ? 7 : (preview ? 6 : 4),
+                    fill: g.color, 'fill-opacity': strong || preview ? 1 : 0.5
+                }));
+            });
+        } else if (p.type === 'rect') {
+            layer.appendChild(el('rect', Object.assign({ x: p.x, y: p.y, width: p.w, height: p.h, rx: 3 }, common)));
+        } else {
+            layer.appendChild(el('polygon', Object.assign({
+                points: p.points.map(pt => pt.join(',')).join(' ')
+            }, common)));
+        }
+    }
+
+    // 徽标：显示当前类别内的序号，用该图形的颜色；按块宽自适应半径避免碰边
+    function drawBadge(g, layer, strong) {
+        const p = shapePoints(g.k, g.i);
+        const r = Math.min(15, Math.max(9, step() * 0.28));
+        layer.appendChild(el('circle', {
+            cx: p.cx, cy: p.cy, r: strong ? r : r * 0.8,
+            fill: g.color, 'fill-opacity': strong ? 1 : 0.78,
+            stroke: '#fff', 'stroke-width': 2
+        }));
+        layer.appendChild(el('text', {
+            x: p.cx, y: p.cy + (strong ? r * 0.34 : r * 0.28),
+            'text-anchor': 'middle', fill: '#fff',
+            'font-size': Math.round(r * 0.95), 'font-weight': 800
+        }, String(g.seq)));
+    }
+
+    function drawBase() {
+        const base = el('g', {});
+        const stroke = '#1e3a5f';
+        const st = step();
+        if (shape === 'segment') {
+            base.appendChild(el('line', { x1: LEFT, y1: 175, x2: RIGHT, y2: 175, stroke, 'stroke-width': 3, 'stroke-linecap': 'round' }));
+            for (let p = 0; p <= N; p++) {
+                const x = LEFT + p * st;
+                const end = p === 0 || p === N;
+                base.appendChild(el('line', { x1: x, y1: end ? 163 : 165, x2: x, y2: end ? 187 : 185, stroke, 'stroke-width': end ? 3 : 2.5 }));
+            }
+        } else if (shape === 'triangle') {
+            // 外框用一条闭合多边形，保证三个角完全封闭；内部只画分割线
+            base.appendChild(el('polygon', {
+                points: '250,' + TOP + ' ' + LEFT + ',' + BOTTOM + ' ' + RIGHT + ',' + BOTTOM,
+                fill: 'none', stroke, 'stroke-width': 3.2, 'stroke-linejoin': 'round'
+            }));
+            for (let p = 1; p < N; p++) {
+                const x = LEFT + p * st;
+                base.appendChild(el('line', { x1: 250, y1: TOP, x2: x, y2: BOTTOM, stroke, 'stroke-width': 2.6, 'stroke-linecap': 'round' }));
+            }
+        } else if (shape === 'rect') {
+            base.appendChild(el('rect', { x: LEFT, y: TOP, width: RIGHT - LEFT, height: BOTTOM - TOP, fill: 'none', stroke, 'stroke-width': 3.2, rx: 3 }));
+            for (let p = 1; p < N; p++) {
+                const x = LEFT + p * st;
+                base.appendChild(el('line', { x1: x, y1: TOP, x2: x, y2: BOTTOM, stroke, 'stroke-width': 2.6 }));
+            }
+        } else {
+            base.appendChild(el('polygon', {
+                points: PARA_LEFT + ',' + TOP + ' ' + PARA_RIGHT + ',' + TOP + ' ' +
+                        (PARA_RIGHT + PARA_SKEW) + ',' + BOTTOM + ' ' + (PARA_LEFT + PARA_SKEW) + ',' + BOTTOM,
+                fill: 'none', stroke, 'stroke-width': 3.2, 'stroke-linejoin': 'round'
+            }));
+            for (let p = 1; p < N; p++) {
+                base.appendChild(el('line', {
+                    x1: PARA_LEFT + p * st, y1: TOP, x2: PARA_LEFT + PARA_SKEW + p * st, y2: BOTTOM,
+                    stroke, 'stroke-width': 2.6
+                }));
+            }
+        }
+        canvas.appendChild(base);
+    }
+
+    function render() {
+        canvas.innerHTML = '';
+        drawBase();
+
+        // 解耦：只显示当前类别的数出结果；「全部显示」时显示所有类别但不出徽标
+        const visible = allShown ? order : order.filter(g => g.k === group);
+        const last = visible[visible.length - 1];
+        visible.forEach(g => {
+            const layer = el('g', {});
+            const strong = allShown || g === last;
+            shapeElement(g, layer, strong ? 'strong' : 'faint');
+            if (!allShown) drawBadge(g, layer, strong);
+            canvas.appendChild(layer);
+        });
+
+        // 悬停预览专用层：只更新这一层，不重建热区，避免鼠标闪烁
+        previewLayer = el('g', { 'pointer-events': 'none' });
+        canvas.appendChild(previewLayer);
+
+        // 当前类别的可点击图形 + 自动分行「点这里数」胶囊
+        let maxRow = 0;
+        if (!allShown && !allDone()) {
+            const k = group;
+            const st = step();
+            const capW = st * k - 6;
+            const rowLast = []; // 每行最后一个胶囊的起始块号，用来判断同行是否重叠
+            groupStarts(k).forEach(i => {
+                if (counted[k].has(i)) return;
+                // 同行不重叠就放第一行，重叠的才换到下一行
+                let row = rowLast.findIndex(lastStart => st * (i - lastStart) >= capW + 4);
+                if (row < 0) { row = rowLast.length; rowLast.push(i); }
+                else rowLast[row] = i;
+                if (showCaps()) maxRow = Math.max(maxRow, row);
+                const p = shapePoints(k, i);
+                let hit;
+                if (p.type === 'line') {
+                    hit = el('line', {
+                        x1: p.x1, y1: p.y, x2: p.x2, y2: p.y,
+                        stroke: 'transparent', 'stroke-width': 34, 'stroke-linecap': 'round',
+                        style: 'cursor:pointer'
+                    });
+                } else if (p.type === 'rect') {
+                    hit = el('rect', {
+                        x: p.x, y: p.y, width: p.w, height: p.h,
+                        fill: 'transparent', style: 'cursor:pointer'
+                    });
+                } else {
+                    hit = el('polygon', {
+                        points: p.points.map(pt => pt.join(',')).join(' '),
+                        fill: 'transparent', style: 'cursor:pointer'
+                    });
+                }
+                hit.addEventListener('mouseenter', () => showPreview(k, i));
+                hit.addEventListener('mouseleave', hidePreview);
+                hit.addEventListener('click', () => { hidePreview(); countOne(i); });
+                canvas.appendChild(hit);
+
+                if (showCaps()) {
+                    const capX = (shape === 'para' ? PARA_LEFT + i * st : LEFT + i * st) + 3;
+                    const capY = 308 + row * 22;
+                    const capText = capW >= 85 ? '点这里数' : (capW >= 55 ? '点这里' : '数');
+                    const capG = el('g', { class: 'cap-hint', style: 'cursor:pointer' });
+                    capG.appendChild(el('rect', {
+                        x: capX + 2, y: capY + 3, width: capW, height: 30, rx: 15,
+                        fill: '#94a3b8', 'fill-opacity': 0.2
+                    }));
+                    capG.appendChild(el('rect', {
+                        x: capX, y: capY, width: capW, height: 30, rx: 15,
+                        fill: '#fff', stroke: '#0284c7', 'stroke-width': 2
+                    }));
+                    capG.appendChild(el('text', {
+                        x: capX + capW / 2, y: capY + 17, 'text-anchor': 'middle',
+                        fill: '#0369a1', 'font-size': capW >= 55 ? 12 : 11, 'font-weight': 800,
+                        style: 'pointer-events:none'
+                    }, capText));
+                    capG.addEventListener('mouseenter', () => showPreview(k, i));
+                    capG.addEventListener('mouseleave', hidePreview);
+                    capG.addEventListener('click', () => { hidePreview(); countOne(i); });
+                    canvas.appendChild(capG);
+                }
+            });
+        }
+        // 四种图形共用统一坐标系，切换题型时位置不会跳动；仅手机/平板把胶囊算进高度
+        const vbTop = 20;
+        const vbBottom = showCaps() && !allShown && !allDone()
+            ? Math.max(316, 308 + maxRow * 22 + 30 + 12)
+            : 316;
+        canvas.setAttribute('viewBox', '0 ' + vbTop + ' 500 ' + (vbBottom - vbTop));
+
+        // 分类卡片：每类独立，可直接点击切换去数
+        groupsEl.innerHTML = '';
+        for (let k = 1; k <= N; k++) {
+            const done = groupDone(k);
+            const card = document.createElement('div');
+            card.className = 'group-card' + (done ? ' finished' : '') + (k === group && !allShown ? ' current' : '');
+            card.innerHTML = '<div class="group-name">' + catName(k) + '</div>' +
+                '<div class="group-count">' + (done ? counted[k].size + ' 个 ✓' : '已数 ' + counted[k].size + ' / ' + (N - k + 1)) + '</div>';
+            const sw = document.createElement('div');
+            sw.className = 'swatches';
+            order.filter(g => g.k === k).forEach(g => {
+                const dot = document.createElement('span');
+                dot.className = 'swatch';
+                dot.style.background = g.color;
+                sw.appendChild(dot);
+            });
+            card.appendChild(sw);
+            card.addEventListener('click', () => switchGroup(k));
+            groupsEl.appendChild(card);
+        }
+
+        updateStageTip();
+        if (allShown || allDone()) {
+            countOneBtn.disabled = true;
+            nextGroupBtn.disabled = true;
+            prevGroupBtn.disabled = true;
+        } else {
+            // 「数一个」始终可点：当前类别数完会自动进入下一个未数完的类别
+            countOneBtn.disabled = false;
+            nextGroupBtn.disabled = group >= N;
+            prevGroupBtn.disabled = group <= 1;
+        }
+
+        const sum = sumExpr();
+        if (allShown || allDone()) {
+            sumPanel.classList.add('show');
+            sumFormula.textContent = sum.text;
+            sumFormula.classList.remove('pop');
+            void sumFormula.offsetWidth;
+            sumFormula.classList.add('pop');
+            sumNote.textContent = '一共 ' + sum.total + ' 个' + NAMES[shape] + '！按大小分类数，不重复、不遗漏。';
+        } else {
+            sumPanel.classList.remove('show');
+        }
+    }
+
+    function updateStageTip() {
+        if (allShown || allDone()) {
+            stageTip.className = 'stage-tip done';
+            stageTip.textContent = '全部数完：' + sumExpr().text + ' 个';
+        } else {
+            stageTip.className = 'stage-tip';
+            stageTip.textContent = '第 ' + group + ' 类：' + catName(group) + NAMES[shape] + '（' + (N - group + 1) + ' 个）';
+        }
+    }
+    function showPreview(k, i) {
+        hidePreview();
+        if (!previewLayer) return;
+        const p = shapePoints(k, i);
+        const color = nextColor();
+        const g = el('g', {});
+        shapeElement({ k, i, color }, g, 'preview');
+        previewLayer.appendChild(g);
+        const label = el('g', {});
+        label.appendChild(el('rect', {
+            x: p.cx - 58, y: p.cy - 15, width: 116, height: 30, rx: 15,
+            fill: color, 'fill-opacity': 0.96
+        }));
+        label.appendChild(el('text', {
+            x: p.cx, y: p.cy + 5, 'text-anchor': 'middle',
+            fill: '#fff', 'font-size': 13, 'font-weight': 800
+        }, catName(k)));
+        previewLayer.appendChild(label);
+        stageTip.textContent = '预览：' + catName(k) + NAMES[shape] + '，点一下就数出它';
+    }
+    function hidePreview() {
+        if (previewLayer) previewLayer.innerHTML = '';
+        updateStageTip();
+    }
+    function switchGroup(k) {
+        if (k < 1 || k > N) return;
+        allShown = false;
+        group = k;
+        hidePreview();
+        setStatus('现在数第 ' + k + ' 类：' + catName(k) + '的' + NAMES[shape] + '。');
+        render();
+    }
+    function setStatus(msg, ok) {
+        statusMsg.className = 'status-msg' + (ok ? ' ok' : '');
+        statusMsg.textContent = msg;
+    }
+
+    function countOne(start) {
+        if (allShown || allDone()) return;
+        hidePreview();
+        const k = group;
+        if (counted[k].has(start)) return;
+        counted[k].add(start);
+        order.push({ k, i: start, color: nextColor(), seq: counted[k].size });
+
+        if (groupDone(k)) {
+            setStatus('第 ' + k + ' 类数完啦，一共 ' + (N - k + 1) + ' 个！可以点上面任意一类继续数。', true);
+        } else {
+            setStatus('已数出第 ' + k + ' 类的第 ' + counted[k].size + ' 个' + NAMES[shape] + '，换一种颜色继续～');
+        }
+        render();
+    }
+
+    function setN(n) {
+        N = n;
+        document.querySelectorAll('#sizeBar .size-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.n, 10) === n));
+        ruleBox.innerHTML = '<b>数图形规则：</b>按「由几个小图形拼成」分成 ' + N + ' 类，每类从左往右数，每数一个换色高亮；数完一类再数下一类，最后把 ' + N + ' 类加起来。';
+        initCounted();
+        setStatus('现在有 ' + N + ' 个小图形，从 1 个小的开始数～');
+        render();
+    }
+
+    countOneBtn.addEventListener('click', () => {
+        if (allShown || allDone()) return;
+        // 从当前类别往后找第一个还没数完的类别，自动切换并数一个
+        for (let offset = 0; offset < N; offset++) {
+            const k = group + offset <= N ? group + offset : group + offset - N;
+            const next = groupStarts(k).find(i => !counted[k].has(i));
+            if (next !== undefined) {
+                group = k;
+                countOne(next);
+                return;
+            }
+        }
+    });
+    nextGroupBtn.addEventListener('click', () => switchGroup(group + 1));
+    prevGroupBtn.addEventListener('click', () => switchGroup(group - 1));
+    // 重新数：只清空当前类别，其他类别已数的结果保留
+    document.getElementById('resetBtn').addEventListener('click', () => {
+        const k = group;
+        allShown = false;
+        counted[k] = new Set();
+        order = order.filter(g => g.k !== k);
+        hidePreview();
+        setStatus('已清空第 ' + k + ' 类，重新数' + catName(k) + NAMES[shape] + '～');
+        render();
+    });
+    // 重置：全部类别清空，回到最初状态
+    document.getElementById('resetAllBtn').addEventListener('click', () => {
+        initCounted();
+        hidePreview();
+        setStatus('已全部重置，先数 1 个小的' + NAMES[shape] + '～');
+        render();
+    });
+    document.getElementById('showAllBtn').addEventListener('click', () => {
+        initCounted();
+        for (let k = 1; k <= N; k++) {
+            groupStarts(k).forEach(i => {
+                counted[k].add(i);
+                order.push({ k, i, color: nextColor(), seq: counted[k].size });
+            });
+        }
+        allShown = true;
+        const sum = sumExpr();
+        setStatus('全部 ' + sum.total + ' 个都高亮显示啦：' + sum.text + '。', true);
+        render();
+    });
+    document.querySelectorAll('#shapeTabs .tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            shape = btn.dataset.shape;
+            document.querySelectorAll('#shapeTabs .tab').forEach(b => b.classList.toggle('active', b === btn));
+            initCounted();
+            setStatus('切换到' + NAMES[shape] + '，从 1 个小的开始数～');
+            render();
+        });
+    });
+    document.querySelectorAll('#sizeBar .size-btn').forEach(btn => {
+        btn.addEventListener('click', () => setN(parseInt(btn.dataset.n, 10)));
+    });
+
+    setN(4);
+})();
+</script>
+</body>
+</html>
