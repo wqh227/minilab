@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一起购物 · 购物车与找零</title>
+<style>
+    :root {
+        --ink: #14343a;
+        --muted: #5b7b80;
+        --line: #cfe8e6;
+        --teal: #0d9488;
+        --teal-deep: #0f766e;
+        --amber: #d97706;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; overflow-x: clip; }
+    body {
+        font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        color: var(--ink);
+        background: linear-gradient(160deg, #ecfdf9 0%, #f8fafc 55%, #fffbeb 100%);
+        min-height: 100vh;
+    }
+    .hero {
+        background: linear-gradient(125deg, #0f766e 0%, #14b8a6 60%, #5eead4 100%);
+        color: #fff; padding: 12px 20px 28px;
+    }
+    .hero-inner { max-width: 1160px; margin: 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .hero-text { flex: 1; min-width: 0; }
+    .tts-toggle {
+        flex: none; border: 1px solid rgba(255,255,255,.6); border-radius: 999px;
+        background: rgba(255,255,255,.22); color: #fff; font: inherit;
+        font-size: 13px; font-weight: 900; padding: 7px 13px; cursor: pointer; white-space: nowrap;
+    }
+    .tts-toggle.off { background: rgba(0,0,0,.18); color: #d9fbf5; border-color: rgba(255,255,255,.35); }
+    .tts-toggle:hover { filter: brightness(1.08); }
+    .hero h1 { margin: 0 0 4px; font-size: clamp(23px, 4vw, 31px); letter-spacing: .5px; }
+    .hero p { margin: 0; color: #d9fbf5; font-size: 13px; line-height: 1.5; }
+    .main { max-width: 1160px; margin: -20px auto 0; padding: 0 14px 16px; position: relative; }
+
+    .step-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+    .step-tab {
+        border: 2px solid #e2e8f0; border-radius: 14px; padding: 10px 12px;
+        background: #fff; color: var(--muted); font: inherit; cursor: pointer;
+        font-size: 15px; font-weight: 900; text-align: center;
+        box-shadow: 0 4px 14px rgba(15,118,110,.06);
+        transition: transform .15s ease, border-color .15s ease;
+    }
+    .step-tab small { display: block; font-size: 12px; font-weight: 700; margin-top: 2px; opacity: .85; }
+    .step-tab.active {
+        border-color: var(--teal); background: linear-gradient(135deg, #2dd4bf, #0d9488);
+        color: #fff; box-shadow: 0 6px 18px rgba(13,148,136,.26);
+    }
+    .step-tab:disabled { opacity: .5; cursor: not-allowed; }
+
+    .card {
+        background: #fff; border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: 0 12px 34px rgba(15,118,110,.10); padding: 14px;
+    }
+    .section-title {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        margin: 0 0 9px; font-size: 15px; font-weight: 900; color: var(--teal-deep);
+    }
+    .section-title .sub { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .btn {
+        border: none; border-radius: 10px; padding: 8px 14px; font: inherit;
+        font-size: 14px; font-weight: 800; cursor: pointer;
+        transition: transform .15s ease, filter .15s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.04); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #2dd4bf, #0d9488); color: #fff; box-shadow: 0 5px 14px rgba(13,148,136,.26); }
+    .btn-ghost { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .btn-warm { background: linear-gradient(135deg, #fbbf24, #d97706); color: #fff; box-shadow: 0 5px 14px rgba(217,119,6,.25); }
+    .spacer { flex: 1; }
+    .view-hidden { display: none !important; }
+
+    .layout { display: grid; grid-template-columns: 1.12fr 1fr; gap: 12px; align-items: start; }
+    .pay-layout { grid-template-columns: 1fr 0.72fr 1fr; grid-template-areas: "customer shared cashier"; }
+    .left-col { grid-area: customer; display: flex; flex-direction: column; gap: 12px; }
+    .shared-col { grid-area: shared; display: flex; flex-direction: column; gap: 12px; }
+    .cashier { grid-area: cashier; }
+
+    /* 货架商品 */
+    .shelf { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .goods {
+        border: 2px solid #e2e8f0; border-radius: 14px; padding: 9px 8px;
+        background: #f8fafc; text-align: center;
+        transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    .goods:hover { transform: translateY(-2px); border-color: #5eead4; }
+    .goods .emoji { font-size: 34px; line-height: 1.25; display: block; }
+    .goods .gname { font-size: 13px; font-weight: 800; margin-top: 3px; }
+    .price-tag {
+        display: inline-block; margin-top: 6px; padding: 3px 10px;
+        border-radius: 999px; background: #fff7ed; border: 1px solid #fed7aa;
+        color: #b45309; font-size: 13px; font-weight: 900;
+    }
+    .add-btn {
+        display: block; width: 100%; margin-top: 7px; padding: 6px 8px;
+        border: none; border-radius: 9px; background: linear-gradient(135deg, #2dd4bf, #0d9488);
+        color: #fff; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .add-btn:hover { filter: brightness(1.05); }
+
+    /* 购物车 */
+    .cart-list { display: flex; flex-direction: column; gap: 7px; min-height: 120px; }
+    .cart-item {
+        display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center;
+        padding: 7px 9px; border: 1px solid #cfe8e6; border-radius: 11px; background: #f8fafc;
+    }
+    .cart-item .ci-emoji { font-size: 26px; text-align: center; }
+    .ci-name { font-size: 13px; font-weight: 900; }
+    .ci-price { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .qty-ctrl { display: flex; align-items: center; gap: 4px; }
+    .qty-btn {
+        width: 26px; height: 26px; border-radius: 7px; border: 1px solid #cbd5e1;
+        background: #fff; color: var(--teal-deep); font: inherit; font-weight: 900; cursor: pointer;
+    }
+    .qty-btn:hover { background: #e6f7f4; }
+    .qty-num { min-width: 20px; text-align: center; font-size: 13px; font-weight: 900; }
+    .cart-empty { text-align: center; color: #8aa7aa; font-size: 13px; font-weight: 700; padding: 36px 8px; }
+    .cart-total {
+        margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+        background: linear-gradient(120deg, #f0fdfa, #fffbeb); border: 1px solid #99f6e4;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .cart-total .total-num { font-size: 20px; font-weight: 900; color: #b45309; }
+
+    /* 仿真人民币 */
+    .wallet, .cash-drawer { border-radius: 16px; padding: 10px; }
+    .wallet {
+        background: linear-gradient(160deg, #fef3c7, #fde68a 45%, #fcd34d);
+        border: 2px solid #f59e0b;
+    }
+    .cash-drawer {
+        background: linear-gradient(160deg, #e2e8f0, #cbd5e1 60%, #b6c2cf);
+        border: 2px solid #94a3b8;
+    }
+    .wallet-label { font-size: 12px; font-weight: 800; color: #92400e; margin-bottom: 7px; }
+    .cash-drawer .wallet-label { color: #334155; }
+    .money-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .drawer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .money {
+        position: relative; cursor: grab; touch-action: pan-y; user-select: none;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        transition: transform .12s ease, filter .12s ease;
+    }
+    .money:active { cursor: grabbing; }
+    .money:hover { transform: translateY(-2px); filter: brightness(1.03); }
+    .bill {
+        width: 112px; height: 54px; border-radius: 6px; padding: 4px 5px;
+        border: 1px solid rgba(0,0,0,.2); box-shadow: 0 2px 6px rgba(0,0,0,.16);
+        display: flex; flex-direction: column; justify-content: space-between;
+        position: relative; overflow: hidden; margin: 0 auto;
+    }
+    .bill::before {
+        content: ""; position: absolute; inset: 3px;
+        border: 1px solid rgba(255,255,255,.35); border-radius: 3px; pointer-events: none;
+    }
+    .bill .bank { font-size: 6px; font-weight: 800; letter-spacing: .2px; opacity: .85; }
+    .bill .val { font-size: 19px; font-weight: 900; line-height: 1; text-align: center; }
+    .bill .unit { font-size: 8px; font-weight: 800; text-align: right; opacity: .85; }
+    .bill .sim { position: absolute; right: 4px; top: 3px; font-size: 6px; opacity: .6; }
+    .b100 { background: linear-gradient(135deg, #fca5a5, #ef4444 55%, #f87171); color: #7f1d1d; }
+    .b50  { background: linear-gradient(135deg, #86efac, #16a34a 55%, #4ade80); color: #14532d; }
+    .b20  { background: linear-gradient(135deg, #fdba74, #ea580c 55%, #fb923c); color: #7c2d12; }
+    .b10  { background: linear-gradient(135deg, #93c5fd, #2563eb 55%, #60a5fa); color: #1e3a8a; }
+    .b5   { background: linear-gradient(135deg, #d8b4fe, #9333ea 55%, #c084fc); color: #581c87; }
+    .b1   { background: linear-gradient(135deg, #bbf7d0, #22c55e 55%, #86efac); color: #14532d; }
+    .coin {
+        width: 52px; height: 52px; border-radius: 50%;
+        border: 2px solid rgba(0,0,0,.18); box-shadow: inset 0 2px 4px rgba(255,255,255,.7), 0 2px 6px rgba(0,0,0,.18);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900;
+    }
+    .coin .cv { font-size: 20px; line-height: 1; }
+    .coin .cu { font-size: 9px; margin-top: 1px; }
+    .c1   { background: radial-gradient(circle at 35% 30%, #f8fafc, #cbd5e1 65%, #94a3b8); color: #334155; }
+    .c5j  { background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 65%, #ca8a04); color: #713f12; }
+    .c1j  { background: radial-gradient(circle at 35% 30%, #f1f5f9, #b6c2cf 65%, #8b9aab); color: #334155; width: 44px; height: 44px; }
+    .c1j .cv { font-size: 17px; }
+    .money-name { font-size: 11px; font-weight: 800; color: #78350f; margin-top: 2px; }
+    .cash-drawer .money-name { color: #334155; }
+    .drag-clone { position: fixed; z-index: 9999; pointer-events: none; opacity: .94; transform: scale(1.08); }
+
+    /* 收银机 */
+    .cashier { display: flex; flex-direction: column; gap: 9px; }
+    .bill-summary { border: 1px solid #cfe8e6; border-radius: 12px; padding: 9px 10px; background: #f8fafc; }
+    .bill-line { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; padding: 2px 0; }
+    .bill-total { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #99e2d8; font-size: 15px; font-weight: 900; color: #b45309; display: flex; justify-content: space-between; }
+    .drop-zone {
+        min-height: 88px; border: 2px dashed #5eead4; border-radius: 14px;
+        background: #f0fdfa; padding: 8px; transition: background .15s ease, border-color .15s ease;
+    }
+    .wallet + .drop-zone { margin-top: 10px; }
+    .drop-zone.change-zone { border-color: #fcd34d; background: #fffbeb; }
+    .drop-zone.over { background: #ccfbf1; border-color: var(--teal); border-style: solid; }
+    .drop-zone.change-zone.over { background: #fef3c7; border-color: var(--amber); }
+    .zone-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; color: var(--teal-deep); margin-bottom: 6px; }
+    .change-zone .zone-head { color: #92400e; }
+    .mini-confirm {
+        border: none; border-radius: 8px; padding: 5px 10px; font: inherit;
+        font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap;
+        background: var(--teal); color: #fff; box-shadow: 0 2px 6px rgba(13,148,136,.24);
+    }
+    .change-zone .mini-confirm { background: var(--amber); box-shadow: 0 2px 6px rgba(217,119,6,.24); }
+    .mini-confirm.done { background: #e2e8f0; color: #475569; box-shadow: none; }
+    .mini-confirm:hover:not(.done) { filter: brightness(1.06); }
+    .zone-items { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; min-height: 72px; }
+    .paid-money { position: relative; width: 112px; cursor: pointer; }
+    .paid-money .money { cursor: pointer; }
+    .paid-money .rm-mark {
+        position: absolute; top: -5px; right: -5px; z-index: 2;
+        width: 18px; height: 18px; border-radius: 50%;
+        background: #ef4444; color: #fff; font-size: 13px; font-weight: 900;
+        line-height: 18px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.22);
+    }
+    .paid-money:hover .money { transform: translateY(-2px); filter: brightness(1.05); }
+    .pay-empty { font-size: 12px; color: #7c9a9d; font-weight: 700; }
+    .zone-sum { font-size: 14px; font-weight: 900; color: var(--teal-deep); text-align: right; margin-top: 6px; }
+    .change-zone .zone-sum { color: #b45309; }
+    .dialog {
+        padding: 8px 11px; border-radius: 12px; font-size: 13px; font-weight: 800;
+        background: #fffbeb; border: 1px solid #fde68a; color: #92400e; line-height: 1.5;
+    }
+    .dialog.ok { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+    .dialog.bad { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .dialog .need { font-size: 17px; color: #b45309; }
+    .change-desc { font-size: 12px; font-weight: 800; color: var(--muted); margin-top: 5px; text-align: right; }
+    .change-desc b { color: #b45309; }
+
+    .record-wrap { margin-top: 0; }
+    .record-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .stat-box {
+        border-radius: 12px; padding: 10px 12px; text-align: center;
+        background: linear-gradient(135deg, #f0fdfa, #fffbeb); border: 1px solid #99f6e4;
+    }
+    .stat-box .sv { font-size: 20px; font-weight: 900; color: #b45309; }
+    .stat-box .sl { font-size: 12px; font-weight: 800; color: var(--muted); margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+    th, td { border: 1px solid #99e2d8; padding: 7px 8px; text-align: center; }
+    th:nth-child(1), td:nth-child(1) { width: 38%; }
+    th:nth-child(2), td:nth-child(2) { width: 15%; white-space: nowrap; }
+    th:nth-child(3), td:nth-child(3) { width: 22%; }
+    th:nth-child(4), td:nth-child(4) { width: 25%; }
+    th { background: #e6f7f4; color: var(--teal-deep); font-weight: 900; }
+    td { font-weight: 700; }
+    .record-empty { text-align: center; color: #8aa7aa; font-weight: 700; padding: 22px 8px !important; }
+    .rec-expr { font-size: 12px; line-height: 1.6; word-break: break-word; }
+    .tab-count { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: rgba(255,255,255,.28); font-size: 11px; font-weight: 900; }
+    .step-tab:not(.active) .tab-count { background: #e6f7f4; color: var(--teal-deep); }
+
+    @media (max-width: 980px) {
+        .pay-layout { grid-template-columns: 1fr; grid-template-areas: "shared" "customer" "cashier"; }
+    }
+    @media (max-width: 640px) {
+        .hero { padding: 14px 14px 24px; }
+        .main { margin: -16px auto 0; padding: 0 10px 20px; }
+        .card { padding: 11px; }
+        .layout, .pay-layout { grid-template-columns: 1fr; gap: 10px; }
+        .btn { flex: 1 1 auto; padding: 9px 10px; font-size: 13px; }
+        .money-grid { grid-template-columns: repeat(3, 1fr); }
+        .drawer-grid { grid-template-columns: repeat(3, 1fr); }
+        .bill { width: 104px; height: 50px; }
+        .paid-money { width: 104px; }
+        .coin { width: 50px; height: 50px; }
+        .c1j { width: 42px; height: 42px; }
+        .hero-inner { flex-wrap: wrap; gap: 8px; }
+        .tts-toggle { padding: 5px 10px; font-size: 12px; }
+        .step-tab { font-size: 12px; padding: 8px 4px; white-space: nowrap; }
+        .step-tab small { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .record-stats { gap: 6px; }
+        .stat-box { padding: 8px 4px; }
+        .stat-box .sv { font-size: 16px; }
+        table { font-size: 12px; }
+        th, td { padding: 6px 4px; }
+        th:nth-child(1), td:nth-child(1) { width: 34%; }
+        th:nth-child(2), td:nth-child(2) { width: 20%; }
+        th:nth-child(3), td:nth-child(3) { width: 22%; }
+        th:nth-child(4), td:nth-child(4) { width: 24%; }
+    }
+</style>
+</head>
+<body>
+<header class="hero">
+    <div class="hero-inner">
+        <div class="hero-text">
+            <h1>一起购物 · 购物车与找零</h1>
+            <p>像在超市一样：先把商品放进购物车；到收银台后，中间是小票与说明，左边顾客从钱包拖钱付款并确认，右边收银员从钱箱拖出找零并确认，最后填入任务单。</p>
+        </div>
+        <button class="tts-toggle" id="ttsToggle" type="button" aria-pressed="true">🔊 播报：开</button>
+    </div>
+</header>
+
+<main class="main">
+    <div class="step-tabs" id="stepTabs">
+        <button class="step-tab active" id="toCartBtn" type="button">🛒 ① 挑商品 · 购物车<small>先把要买的东西放进去</small></button>
+        <button class="step-tab" id="toCashierBtn" type="button" disabled>🧾 ② 收银台 · 付钱找零<small>付钱、找零、完成交易</small></button>
+        <button class="step-tab" id="toRecordBtn" type="button">📋 ③ 商品买入记录单<span class="tab-count" id="recordTabCount">0</span><small>看看买过什么、找回多少</small></button>
+    </div>
+
+    <!-- 第一步：货架 + 购物车 -->
+    <div id="cartView">
+        <div class="toolbar">
+            <button class="btn btn-ghost" id="newGoodsBtn" type="button">换一批商品</button>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost" id="clearCartBtn" type="button">清空购物车</button>
+            <button class="btn btn-primary" id="goCashierBtn" type="button" disabled>去收银台结账 →</button>
+        </div>
+        <div class="layout">
+            <section class="card">
+                <h2 class="section-title">🏪 商品货架 <span class="sub">点「加入购物车」</span></h2>
+                <div class="shelf" id="shelf"></div>
+            </section>
+            <section class="card">
+                <h2 class="section-title">🛒 我的购物车 <span class="sub" id="cartCount">0 件商品</span></h2>
+                <div class="cart-list" id="cartList"></div>
+                <div class="cart-total"><span>合计应付：</span><span class="total-num" id="cartTotal">0 元 0 角</span></div>
+            </section>
+        </div>
+    </div>
+
+    <!-- 第二步：收银机 -->
+    <div id="cashierView" class="view-hidden">
+        <div class="toolbar">
+            <button class="btn btn-ghost" id="backCartBtn" type="button">← 返回购物车</button>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost" id="payHintBtn" type="button">付出提示</button>
+            <button class="btn btn-ghost" id="hintBtn" type="button">找零提示</button>
+            <button class="btn btn-warm" id="demoBtn" type="button">演示一遍</button>
+            <button class="btn btn-ghost" id="clearPayBtn" type="button">清空付款与找零</button>
+            <button class="btn btn-primary" id="checkBtn" type="button">填入任务单</button>
+        </div>
+        <div class="layout pay-layout">
+            <!-- 中间：两个人共同看的收银小票与说明 -->
+            <div class="shared-col">
+                <section class="card">
+                    <h2 class="section-title">🧾 本次购买 <span class="sub">收银小票</span></h2>
+                    <div class="bill-summary" id="billSummary"></div>
+                </section>
+                <section class="card">
+                    <h2 class="section-title">💡 操作说明</h2>
+                    <div class="dialog" id="dialog">左边由顾客从钱包拖钱到「付的钱」并点「确认付出」；右边由收银员从钱箱拖钱到「找零」并点「确认找零」。</div>
+                </section>
+            </div>
+            <!-- 左列：顾客的工作（我的钱包 + 付的钱） -->
+            <div class="left-col">
+                <section class="card">
+                    <h2 class="section-title">👛 我的钱包 <span class="sub">拖到下面的「付的钱」里</span></h2>
+                    <div class="wallet">
+                        <div class="wallet-label">人民币（教学模拟货币）</div>
+                        <div class="money-grid" id="wallet"></div>
+                    </div>
+                    <div class="drop-zone" id="payZone">
+                        <div class="zone-head"><span>💰 付的钱（点一张可退回）</span><button class="mini-confirm" id="confirmPayBtn" type="button">确认付出</button></div>
+                        <div class="zone-items" id="payItems"><span class="pay-empty">把钱包里的人民币拖到这里来付钱～</span></div>
+                        <div class="zone-sum" id="paySum" style="display:none"></div>
+                    </div>
+                </section>
+            </div>
+            <!-- 右列：收银员的工作（收银机：找零 + 钱箱） -->
+            <section class="card cashier">
+                <h2 class="section-title">🖥️ 收银机 <span class="sub">找零 → 填入任务单</span></h2>
+                <div class="cash-drawer">
+                    <div class="wallet-label">🗄️ 收银机钱箱 · 拖到下面的「找零」，点一下也可以</div>
+                    <div class="drawer-grid" id="drawer"></div>
+                </div>
+                <div class="drop-zone change-zone" id="changeZone">
+                    <div class="zone-head"><span>💵 找零（把钱箱里的人民币拖到这里）</span><button class="mini-confirm" id="confirmChangeBtn" type="button">确认找零</button></div>
+                    <div class="zone-items" id="changeItems"><span class="pay-empty">从上面钱箱拖出要找回的钱～</span></div>
+                    <div class="zone-sum" id="changeSum" style="display:none"></div>
+                    <div class="change-desc" id="changeDesc"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- 第三步：商品买入记录单（独立页面） -->
+    <div id="recordView" class="view-hidden">
+        <div class="toolbar">
+            <button class="btn btn-ghost" id="backCashierBtn" type="button">← 返回收银台</button>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost" id="clearRecordsBtn" type="button">清空记录单</button>
+        </div>
+        <section class="card record-wrap">
+            <h2 class="section-title">📋 商品买入记录单 <span class="sub">每完成一笔交易自动记下来</span></h2>
+            <div class="record-stats">
+                <div class="stat-box"><div class="sv" id="statCount">0 笔</div><div class="sl">买入笔数</div></div>
+                <div class="stat-box"><div class="sv" id="statPrice">0 元 0 角</div><div class="sl">商品总价</div></div>
+                <div class="stat-box"><div class="sv" id="statBack">0 元 0 角</div><div class="sl">一共找回</div></div>
+            </div>
+            <table>
+                <thead><tr><th>商品名称</th><th>总价</th><th>付出的钱</th><th>找回的钱</th></tr></thead>
+                <tbody id="recordBody"><tr><td colspan="4" class="record-empty">还没有买入记录，去收银台完成一次付钱与找零就会出现在这里。</td></tr></tbody>
+            </table>
+        </section>
+    </div>
+</main>
+
+<script>
+(function () {
+    const DENOMS = [
+        { key: 'b100', fen: 10000, label: '100 元', cls: 'b100', type: 'bill' },
+        { key: 'b50',  fen: 5000,  label: '50 元',  cls: 'b50',  type: 'bill' },
+        { key: 'b20',  fen: 2000,  label: '20 元',  cls: 'b20',  type: 'bill' },
+        { key: 'b10',  fen: 1000,  label: '10 元',  cls: 'b10',  type: 'bill' },
+        { key: 'b5',   fen: 500,   label: '5 元',   cls: 'b5',   type: 'bill' },
+        { key: 'b1',   fen: 100,   label: '1 元',   cls: 'b1',   type: 'bill' },
+        { key: 'c1',   fen: 100,   label: '1 元',   cls: 'c1',   type: 'coin' },
+        { key: 'c5j',  fen: 50,    label: '5 角',   cls: 'c5j',  type: 'coin' },
+        { key: 'c1j',  fen: 10,    label: '1 角',   cls: 'c1j',  type: 'coin' }
+    ];
+    const DRAWER_DENOMS = DENOMS.map(d => d.key);
+    const GOODS = [
+        { name: '铅笔',   emoji: '✏️', min: 150,  max: 250 },
+        { name: '橡皮',   emoji: '🧽', min: 100,  max: 200 },
+        { name: '笔记本', emoji: '📒', min: 500,  max: 800 },
+        { name: '文具盒', emoji: '🧰', min: 1200, max: 1800 },
+        { name: '故事书', emoji: '📖', min: 950,  max: 1550 },
+        { name: '水彩笔', emoji: '🖍️', min: 1200, max: 2200 },
+        { name: '牛奶',   emoji: '🥛', min: 350,  max: 550 },
+        { name: '面包',   emoji: '🍞', min: 450,  max: 750 },
+        { name: '苹果',   emoji: '🍎', min: 250,  max: 450 },
+        { name: '足球',   emoji: '⚽', min: 2200, max: 3500 },
+        { name: '布娃娃', emoji: '🧸', min: 1500, max: 2800 },
+        { name: '小汽车', emoji: '🚗', min: 1400, max: 2600 },
+        { name: '直尺',   emoji: '📏', min: 100,  max: 250 },
+        { name: '练习本', emoji: '📓', min: 300,  max: 600 },
+        { name: '贴纸',   emoji: '🌟', min: 150,  max: 450 },
+        { name: '便利贴', emoji: '🗒️', min: 200,  max: 400 },
+        { name: '钢笔',   emoji: '🖊️', min: 800,  max: 1800 },
+        { name: '书包',   emoji: '🎒', min: 2000, max: 3500 },
+        { name: '羽毛球', emoji: '🏸', min: 600,  max: 1500 },
+        { name: '乒乓球', emoji: '🏓', min: 500,  max: 1200 },
+        { name: '魔方',   emoji: '🧊', min: 600,  max: 1500 },
+        { name: '积木',   emoji: '🧱', min: 1200, max: 2500 },
+        { name: '拼图',   emoji: '🧩', min: 1000, max: 2200 },
+        { name: '风筝',   emoji: '🪁', min: 800,  max: 1800 },
+        { name: '篮球',   emoji: '🏀', min: 1800, max: 3000 },
+        { name: '泡泡棒', emoji: '🫧', min: 300,  max: 800 },
+        { name: '饼干',   emoji: '🍪', min: 300,  max: 700 },
+        { name: '棒棒糖', emoji: '🍭', min: 100,  max: 300 },
+        { name: '巧克力', emoji: '🍫', min: 400,  max: 900 },
+        { name: '果汁',   emoji: '🧃', min: 400,  max: 800 },
+        { name: '香蕉',   emoji: '🍌', min: 200,  max: 500 },
+        { name: '橘子',   emoji: '🍊', min: 200,  max: 450 },
+        { name: '草莓',   emoji: '🍓', min: 400,  max: 800 },
+        { name: '鸡蛋',   emoji: '🥚', min: 150,  max: 350 },
+        { name: '三明治', emoji: '🥪', min: 500,  max: 900 },
+        { name: '牙刷',   emoji: '🪥', min: 400,  max: 1000 }
+    ];
+
+    const $ = s => document.querySelector(s);
+    const shelfEl = $('#shelf'), walletEl = $('#wallet'), drawerEl = $('#drawer');
+    const payZone = $('#payZone'), changeZone = $('#changeZone');
+    const payItemsEl = $('#payItems'), changeItemsEl = $('#changeItems');
+    const paySumEl = $('#paySum'), changeSumEl = $('#changeSum'), changeDescEl = $('#changeDesc');
+    const confirmPayBtn = $('#confirmPayBtn'), confirmChangeBtn = $('#confirmChangeBtn');
+    const dialogEl = $('#dialog'), cartListEl = $('#cartList'), cartTotalEl = $('#cartTotal');
+    const cartCountEl = $('#cartCount'), billSummaryEl = $('#billSummary'), recordBody = $('#recordBody');
+
+    let goods = [];
+    let cart = [];            // [{name, emoji, fen, qty}]
+    let stage = 'cart';   // 'cart' | 'cashier' | 'record'
+    let paid = [];            // 付的钱 key 列表
+    let changePaid = [];      // 找零拖出的钱 key 列表
+    let payConfirmed = false;     // 是否已点「确认付出」
+    let changeConfirmed = false;  // 是否已点「确认找零」
+    const RECORDS_KEY = 'minilab_shop_records';
+    function loadRecords() {
+        try {
+            const arr = JSON.parse(localStorage.getItem(RECORDS_KEY) || '[]');
+            if (Array.isArray(arr)) {
+                return arr.filter(r => r && typeof r.items === 'string' && Array.isArray(r.payList) && Array.isArray(r.changeList));
+            }
+        } catch (e) {}
+        return [];
+    }
+    function saveRecords() {
+        try { localStorage.setItem(RECORDS_KEY, JSON.stringify(records)); } catch (e) {}
+    }
+    let records = loadRecords();
+
+    // 语音播报（可直接播给另一位同学听），右上角喇叭可开关
+    let ttsOn = true;
+    try { if (localStorage.getItem('minilab_shop_tts') === '0') ttsOn = false; } catch (e) {}
+    const ttsBtn = $('#ttsToggle');
+    let welcomePending = true, suppressOnce = false;
+    function updateTtsBtn() {
+        ttsBtn.textContent = ttsOn ? '🔊 播报：开' : '🔇 播报：关';
+        ttsBtn.classList.toggle('off', !ttsOn);
+        ttsBtn.setAttribute('aria-pressed', String(ttsOn));
+    }
+    function speak(text, onStart) {
+        if (!ttsOn || !('speechSynthesis' in window)) return;
+        if (suppressOnce && !/欢迎来到小小超市/.test(text)) { suppressOnce = false; return; }
+        try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'zh-CN';
+            u.rate = 0.96;
+            if (onStart) u.onstart = onStart;
+            window.speechSynthesis.speak(u);
+        } catch (e) {}
+    }
+    function welcome() {
+        speak('欢迎来到小小超市！先把喜欢的商品放进购物车，再去收银台结账吧。', () => { welcomePending = false; });
+    }
+    // 浏览器可能拦截刷新后无用户手势的自动播报，首次点击时补播欢迎语
+    document.addEventListener('pointerdown', function firstGesture() {
+        document.removeEventListener('pointerdown', firstGesture);
+        if (welcomePending) {
+            suppressOnce = true;
+            welcome();
+            setTimeout(() => { suppressOnce = false; }, 300);
+        }
+    }, { once: true });
+    ttsBtn.addEventListener('click', () => {
+        ttsOn = !ttsOn;
+        try { localStorage.setItem('minilab_shop_tts', ttsOn ? '1' : '0'); } catch (e) {}
+        updateTtsBtn();
+        if (ttsOn) speak('语音播报已开启');
+        else if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    });
+    updateTtsBtn();
+
+    function fmt(fen) {
+        const y = Math.floor(fen / 100), j = Math.round((fen % 100) / 10);
+        return y + ' 元 ' + j + ' 角';
+    }
+    function fmtShort(fen) {
+        const y = Math.floor(fen / 100), j = Math.round((fen % 100) / 10);
+        if (y && j) return y + ' 元 ' + j + ' 角';
+        if (y) return y + ' 元';
+        return j + ' 角';
+    }
+    function speakFen(fen) {
+        const y = Math.floor(fen / 100), j = Math.round((fen % 100) / 10);
+        return (y ? y + '元' : '') + (j ? j + '角' : '');
+    }
+    function cartTotal() { return cart.reduce((s, x) => s + x.fen * x.qty, 0); }
+    function cartCount() { return cart.reduce((s, x) => s + x.qty, 0); }
+    function cartDesc() { return cart.map(x => x.name + '×' + x.qty).join('、'); }
+    function listFen(list) { return list.reduce((s, k) => s + DENOMS.find(d => d.key === k).fen, 0); }
+    function sumPaid() { return listFen(paid); }
+    function changeFen() { return listFen(changePaid); }
+    function diffFen() { return sumPaid() - cartTotal(); }
+    function setDialog(msg, cls) { dialogEl.className = 'dialog' + (cls ? ' ' + cls : ''); dialogEl.innerHTML = msg; }
+
+    function changeDesc(list) {
+        const parts = [];
+        DRAWER_DENOMS.forEach(k => {
+            const d = DENOMS.find(x => x.key === k);
+            const n = list.filter(x => x === k).length;
+            if (n) parts.push(n + ' ' + (d.type === 'bill' ? '张' : '枚') + d.label);
+        });
+        return parts.join(' + ') || '0';
+    }
+    function minChange(fen) {
+        const list = [];
+        let rest = fen;
+        DRAWER_DENOMS.forEach(k => {
+            const d = DENOMS.find(x => x.key === k);
+            const n = Math.floor(rest / d.fen);
+            for (let i = 0; i < n; i++) list.push(k);
+            rest -= n * d.fen;
+        });
+        return list;
+    }
+
+    function moneyNode(d) {
+        const wrap = document.createElement('div');
+        wrap.className = 'money';
+        wrap.dataset.key = d.key;
+        if (d.type === 'bill') {
+            wrap.innerHTML = '<div class="bill ' + d.cls + '">' +
+                '<span class="bank">中国人民银行</span><span class="sim">模拟</span>' +
+                '<span class="val">' + parseInt(d.fen / 100, 10) + '</span>' +
+                '<span class="unit">元</span></div><span class="money-name">' + d.label + '</span>';
+        } else {
+            const v = d.key === 'c1' ? '1' : (d.key === 'c5j' ? '5' : '1');
+            const u = d.key === 'c1' ? '元' : '角';
+            wrap.innerHTML = '<div class="coin ' + d.cls + '"><span class="cv">' + v + '</span><span class="cu">' + u + '</span></div>' +
+                '<span class="money-name">' + d.label + '</span>';
+        }
+        return wrap;
+    }
+    function renderMoneyContainers() {
+        walletEl.innerHTML = '';
+        DENOMS.forEach(d => walletEl.appendChild(moneyNode(d)));
+        drawerEl.innerHTML = '';
+        DRAWER_DENOMS.forEach(k => drawerEl.appendChild(moneyNode(DENOMS.find(d => d.key === k))));
+    }
+    function renderShelf() {
+        shelfEl.innerHTML = '';
+        goods.forEach((g, idx) => {
+            const card = document.createElement('div');
+            card.className = 'goods';
+            card.innerHTML = '<span class="emoji">' + g.emoji + '</span>' +
+                '<div class="gname">' + g.name + '</div>' +
+                '<div class="price-tag">¥ ' + fmtShort(g.fen) + '</div>' +
+                '<button class="add-btn" type="button">＋ 加入购物车</button>';
+            card.querySelector('.add-btn').addEventListener('click', () => addToCart(idx));
+            shelfEl.appendChild(card);
+        });
+    }
+    function renderCart() {
+        cartListEl.innerHTML = '';
+        if (!cart.length) {
+            cartListEl.innerHTML = '<div class="cart-empty">🛒 购物车还是空的，点左边商品「加入购物车」吧～</div>';
+        } else {
+            cart.forEach((x, idx) => {
+                const row = document.createElement('div');
+                row.className = 'cart-item';
+                row.innerHTML = '<div class="ci-emoji">' + x.emoji + '</div>' +
+                    '<div><div class="ci-name">' + x.name + '</div><div class="ci-price">单价 ' + fmtShort(x.fen) +
+                    '　小计 ' + fmtShort(x.fen * x.qty) + '</div></div>';
+                const ctrl = document.createElement('div');
+                ctrl.className = 'qty-ctrl';
+                const minus = document.createElement('button');
+                minus.className = 'qty-btn'; minus.type = 'button'; minus.textContent = '−';
+                minus.addEventListener('click', () => changeQty(idx, -1));
+                const num = document.createElement('span');
+                num.className = 'qty-num'; num.textContent = x.qty;
+                const plus = document.createElement('button');
+                plus.className = 'qty-btn'; plus.type = 'button'; plus.textContent = '+';
+                plus.addEventListener('click', () => changeQty(idx, 1));
+                ctrl.appendChild(minus); ctrl.appendChild(num); ctrl.appendChild(plus);
+                row.appendChild(ctrl);
+                cartListEl.appendChild(row);
+            });
+        }
+        cartCountEl.textContent = cartCount() + ' 件商品';
+        cartTotalEl.textContent = fmt(cartTotal());
+        renderBillSummary();
+        const has = cart.length > 0;
+        $('#goCashierBtn').disabled = !has;
+        $('#toCashierBtn').disabled = !has;
+        $('#backCashierBtn').disabled = !has;
+    }
+    function renderBillSummary() {
+        billSummaryEl.innerHTML = cart.map(x =>
+            '<div class="bill-line"><span>' + x.emoji + ' ' + x.name + ' × ' + x.qty + '</span><span>' + fmtShort(x.fen * x.qty) + '</span></div>'
+        ).join('') + '<div class="bill-total"><span>应付合计</span><span>' + fmtShort(cartTotal()) + '</span></div>';
+    }
+    function renderZone(list, itemsEl, sumEl, prefix, emptyText, confirmed) {
+        itemsEl.innerHTML = '';
+        if (!list.length) {
+            itemsEl.innerHTML = '<span class="pay-empty">' + emptyText + '</span>';
+        } else {
+            list.forEach((k, idx) => {
+                const d = DENOMS.find(x => x.key === k);
+                const wrap = document.createElement('div');
+                wrap.className = 'paid-money';
+                wrap.title = '点一下退回';
+                wrap.appendChild(moneyNode(d));
+                const rm = document.createElement('span');
+                rm.className = 'rm-mark';
+                rm.textContent = '×';
+                wrap.appendChild(rm);
+                wrap.addEventListener('click', () => {
+                    list.splice(idx, 1);
+                    speak('退回' + speakFen(d.fen));
+                    if (list === paid) onPayChange(); else onChangeChange();
+                });
+                itemsEl.appendChild(wrap);
+            });
+        }
+        // 未点「确认」前不显示任何金额汇总，避免直接倒推差额
+        sumEl.textContent = confirmed ? prefix + '：' + fmt(listFen(list)) : '';
+        sumEl.style.display = confirmed ? '' : 'none';
+    }
+    function updateConfirmBtns() {
+        confirmPayBtn.textContent = payConfirmed ? '✓ 已确认' : '确认付出';
+        confirmPayBtn.classList.toggle('done', payConfirmed);
+        confirmChangeBtn.textContent = changeConfirmed ? '✓ 已确认' : '确认找零';
+        confirmChangeBtn.classList.toggle('done', changeConfirmed);
+    }
+    function renderPay() {
+        renderZone(paid, payItemsEl, paySumEl, '付出', '把钱包里的人民币拖到这里来付钱～', payConfirmed);
+        updateConfirmBtns();
+    }
+    function renderChange() {
+        renderZone(changePaid, changeItemsEl, changeSumEl, '找回', '从上面钱箱拖出要找回的钱～', changeConfirmed);
+        changeDescEl.innerHTML = changeConfirmed && changePaid.length
+            ? '共：<b>' + changeDesc(changePaid) + '</b>'
+            : '';
+        updateConfirmBtns();
+    }
+    function moneyExpr(list) {
+        if (!list.length) return '不用找零';
+        return list.map(k => fmtShort(DENOMS.find(d => d.key === k).fen).replace(/\s+/g, '')).join(' + ') +
+            ' = ' + fmtShort(listFen(list));
+    }
+    function renderRecords() {
+        $('#recordTabCount').textContent = records.length;
+        $('#statCount').textContent = records.length + ' 笔';
+        $('#statPrice').textContent = fmtShort(records.reduce((s, r) => s + r.price, 0));
+        $('#statBack').textContent = fmtShort(records.reduce((s, r) => s + r.back, 0));
+        if (!records.length) {
+            recordBody.innerHTML = '<tr><td colspan="4" class="record-empty">还没有买入记录，去收银台完成一次付钱与找零就会出现在这里。</td></tr>';
+            return;
+        }
+        recordBody.innerHTML = records.map(r =>
+            '<tr><td>' + r.items + '</td>' +
+            '<td>' + fmtShort(r.price) + '</td>' +
+            '<td class="rec-expr">' + moneyExpr(r.payList) + '</td>' +
+            '<td class="rec-expr">' + (r.back ? moneyExpr(r.changeList) : '不用找零') + '</td></tr>'
+        ).join('');
+    }
+    function renderAll() { renderShelf(); renderCart(); renderPay(); renderChange(); renderRecords(); }
+
+    function resetCashier() {
+        paid = []; changePaid = [];
+        payConfirmed = false; changeConfirmed = false;
+        renderPay(); renderChange();
+    }
+    function switchStage(s) {
+        if (s === 'cashier' && !cart.length) return;
+        const enteringCashier = s === 'cashier' && stage !== 'cashier';
+        if (enteringCashier) resetCashier(); // 每次进入收银台自动清空付款与找零
+        stage = s;
+        $('#cartView').classList.toggle('view-hidden', s !== 'cart');
+        $('#cashierView').classList.toggle('view-hidden', s !== 'cashier');
+        $('#recordView').classList.toggle('view-hidden', s !== 'record');
+        $('#toCartBtn').classList.toggle('active', s === 'cart');
+        $('#toCashierBtn').classList.toggle('active', s === 'cashier');
+        $('#toRecordBtn').classList.toggle('active', s === 'record');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (s === 'cashier') {
+            speak('欢迎来到收银台。左边顾客确认付出，右边收银员确认找零，都对了再填入任务单。');
+        } else if (s === 'record') {
+            speak('这里是商品买入记录单，已完成' + records.length + '笔交易。');
+        }
+        if (enteringCashier) {
+            setDialog('本次应付 <span class="need">' + fmtShort(cartTotal()) +
+                '</span>。从钱包拖钱到「付的钱」点「确认付出」，再从钱箱拖出找零点「确认找零」，都确认对了再点「填入任务单」。');
+        }
+    }
+    function addToCart(idx) {
+        const g = goods[idx];
+        const found = cart.find(x => x.name === g.name && x.fen === g.fen);
+        if (found) found.qty++;
+        else cart.push({ name: g.name, emoji: g.emoji, fen: g.fen, qty: 1 });
+        renderCart();
+        speak('已把' + g.name + '加入购物车，共' + cartCount() + '件，合计' + speakFen(cartTotal()));
+    }
+    function changeQty(idx, delta) {
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+        renderCart();
+    }
+    // 拖钱过程中不实时报差额、不判对错；付出与找零分别在「确认付出」「确认找零」判定
+    function onPayChange() {
+        payConfirmed = false; changeConfirmed = false; // 付出一变，两项确认都要重来
+        renderPay(); renderChange();
+        setDialog('已从钱包取出 ' + paid.length + ' 张/枚。钱够不够、要找多少，自己算一算，点「确认付出」后再从钱箱拖找零。');
+    }
+    function onChangeChange() {
+        changeConfirmed = false;
+        renderChange();
+        setDialog('找零里已放入 ' + changePaid.length + ' 张/枚。点一下「×」可以退回；拖好后点「确认找零」，确认对了再点「填入任务单」。');
+    }
+    function newGoods() {
+        goods = GOODS.slice().sort(() => Math.random() - 0.5).slice(0, 6).map(g => {
+            const step = 10;
+            let fen = g.min + Math.floor(Math.random() * ((g.max - g.min) / step + 1)) * step;
+            if (fen % 100 === 0 && Math.random() < 0.45) fen += 50;
+            return { name: g.name, emoji: g.emoji, fen };
+        });
+        paid = []; changePaid = []; payConfirmed = false; changeConfirmed = false;
+        renderAll();
+        switchStage('cart');
+        setDialog('新的一批商品上架啦！购物车里的商品都还在，可以继续挑选，再去收银台结账～');
+    }
+
+    // 统一拖拽：钱包 -> 付的钱；钱箱 -> 找零；轻点也可直接放入
+    // 触摸设备：允许页面纵向滚动；长按 260ms 才进入拖拽，直接滑动交给浏览器滚动，轻点直接放入
+    let drag = null, pending = null;
+    function moneyFrom(node) {
+        if (node.closest('#payItems') || node.closest('#changeItems')) return null; // 已放入的钱只点退回
+        return node.closest('#drawer') ? 'drawer' : 'wallet';
+    }
+    function addMoney(from, key) {
+        const d = DENOMS.find(x => x.key === key);
+        speak((from === 'wallet' ? '付出' : '找零') + speakFen(d.fen));
+        if (from === 'wallet') paid.push(key), onPayChange();
+        else changePaid.push(key), onChangeChange();
+    }
+    function clearPending() {
+        if (pending) { clearTimeout(pending.timer); pending = null; }
+    }
+    function beginDrag(key, from, node, x, y) {
+        const r = node.getBoundingClientRect();
+        const c = document.createElement('div');
+        c.className = 'drag-clone';
+        c.style.width = r.width + 'px'; c.style.height = r.height + 'px';
+        c.innerHTML = node.innerHTML;
+        document.body.appendChild(c);
+        drag = { key, from, node, startX: x, startY: y, moved: true, clone: c };
+        moveClone(x, y);
+    }
+    function moveClone(x, y) {
+        const s = drag.clone.offsetWidth;
+        drag.clone.style.left = (x - s / 2) + 'px';
+        drag.clone.style.top = (y - s / 2) + 'px';
+        payZone.classList.toggle('over', drag.from === 'wallet' && isOver(x, y, payZone));
+        changeZone.classList.toggle('over', drag.from === 'drawer' && isOver(x, y, changeZone));
+    }
+    document.querySelector('.main').addEventListener('pointerdown', e => {
+        const node = e.target.closest('.money');
+        if (!node) return;
+        const from = moneyFrom(node);
+        if (!from) return;
+        const key = node.dataset.key;
+        if (e.pointerType === 'touch') {
+            clearPending();
+            pending = {
+                key, from, node, startX: e.clientX, startY: e.clientY,
+                timer: setTimeout(() => {
+                    if (!pending) return;
+                    const p = pending; pending = null;
+                    beginDrag(p.key, p.from, p.node, p.startX, p.startY);
+                }, 260)
+            };
+            return;
+        }
+        drag = { key, from, node, startX: e.clientX, startY: e.clientY, moved: false, clone: null };
+        node.setPointerCapture && node.setPointerCapture(e.pointerId);
+    });
+    window.addEventListener('pointermove', e => {
+        if (pending) {
+            if (Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY) > 10) clearPending(); // 手指正在滚动页面
+            return;
+        }
+        if (!drag) return;
+        const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+        if (!drag.moved) {
+            if (Math.hypot(dx, dy) < 7) return;
+            drag.moved = true;
+            const r = drag.node.getBoundingClientRect();
+            const c = document.createElement('div');
+            c.className = 'drag-clone';
+            c.style.width = r.width + 'px'; c.style.height = r.height + 'px';
+            c.innerHTML = drag.node.innerHTML;
+            document.body.appendChild(c);
+            drag.clone = c;
+        }
+        moveClone(e.clientX, e.clientY);
+    });
+    window.addEventListener('touchmove', e => {
+        if (drag) e.preventDefault(); // 真正进入长按拖拽后才阻止页面滚动
+    }, { passive: false });
+    window.addEventListener('pointerup', e => {
+        if (pending) {
+            const p = pending; clearPending();
+            addMoney(p.from, p.key); // 触摸轻点直接放入
+            return;
+        }
+        if (!drag) return;
+        const d = drag; drag = null;
+        payZone.classList.remove('over'); changeZone.classList.remove('over');
+        if (d.clone) d.clone.remove();
+        if (!d.moved) { addMoney(d.from, d.key); return; }
+        const target = d.from === 'wallet' ? payZone : changeZone;
+        if (isOver(e.clientX, e.clientY, target)) addMoney(d.from, d.key);
+    });
+    window.addEventListener('pointercancel', () => {
+        clearPending();
+        if (drag && drag.clone) drag.clone.remove();
+        payZone.classList.remove('over'); changeZone.classList.remove('over');
+        drag = null;
+    });
+    function isOver(x, y, zone) {
+        const r = zone.getBoundingClientRect();
+        return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }
+
+    // 按钮
+    $('#toCartBtn').addEventListener('click', () => {
+        switchStage('cart');
+        welcome(); // 每次点第一页都欢迎进入超市
+    });
+    $('#toCashierBtn').addEventListener('click', () => switchStage('cashier'));
+    $('#toRecordBtn').addEventListener('click', () => switchStage('record'));
+    $('#goCashierBtn').addEventListener('click', () => switchStage('cashier'));
+    $('#backCartBtn').addEventListener('click', () => switchStage('cart'));
+    $('#backCashierBtn').addEventListener('click', () => switchStage('cashier'));
+    $('#clearRecordsBtn').addEventListener('click', () => {
+        records = []; saveRecords(); renderRecords();
+        setDialog('已清空商品买入记录单。');
+    });
+    $('#newGoodsBtn').addEventListener('click', newGoods);
+    $('#clearCartBtn').addEventListener('click', () => { cart = []; renderCart(); });
+    $('#clearPayBtn').addEventListener('click', () => {
+        resetCashier();
+        setDialog('已清空付款与找零，重新来一次吧。');
+    });
+    confirmPayBtn.addEventListener('click', () => {
+        if (!paid.length) {
+            setDialog('还没有放钱进「付的钱」，先从钱包拖人民币过来，再点「确认付出」。', 'bad');
+            speak('还没有放钱，请先付出');
+            return;
+        }
+        if (sumPaid() < cartTotal()) {
+            setDialog('❌ 付出不正确，钱还不够，请再试一试！点人民币上的「×」可以退回，再重新拖钱。', 'bad');
+            speak('付出不正确，钱还不够，请再试一试');
+            return;
+        }
+        payConfirmed = true;
+        renderPay();
+        setDialog('✅ 付出确认成功！自己算一算该找多少，从钱箱拖到「找零」后点「确认找零」。', 'ok');
+        speak('本次应付' + speakFen(cartTotal()) + '，顾客已付出' + speakFen(sumPaid()) + '，请收银员准备找零');
+    });
+    confirmChangeBtn.addEventListener('click', () => {
+        if (!payConfirmed) { setDialog('请先点「确认付出」，再确认找零哦。', 'bad'); return; }
+        const diff = diffFen();
+        if (changeFen() !== diff) {
+            setDialog('❌ 找零不正确，请再试一试！点人民币上的「×」可以退回重放，再点「确认找零」。', 'bad');
+            speak('找零不正确，请再试一试');
+            return;
+        }
+        changeConfirmed = true;
+        renderChange();
+        setDialog('✅ 找零确认成功！点「填入任务单」把这笔交易记下来。', 'ok');
+        speak('找零确认成功，找回' + speakFen(changeFen()) + '，请填入任务单');
+    });
+    $('#payHintBtn').addEventListener('click', () => {
+        const total = cartTotal();
+        if (total <= 0) { setDialog('先挑商品放进购物车，再来收银台付钱哦。', 'bad'); return; }
+        const now = sumPaid();
+        if (payConfirmed) {
+            setDialog('顾客已付出 ' + fmtShort(now) + '，应付 ' + fmtShort(total) +
+                '。接下来请收银员自己算一算该找多少，从钱箱拖到「找零」后点「确认找零」。', 'ok');
+            return;
+        }
+        if (now > 0 && now < total) {
+            setDialog('顾客应付 ' + fmtShort(total) + '，现在放的钱还不够。再从钱包拖人民币到「付的钱」，点人民币上的「×」可以退回重放。', 'bad');
+            return;
+        }
+        if (now >= total) {
+            setDialog('顾客已经放了 ' + fmtShort(now) + '，够付 ' + fmtShort(total) +
+                ' 了。点「确认付出」，让收银员知道付了多少，再准备找零。', 'ok');
+            return;
+        }
+        const bill = [100, 500, 1000, 2000, 5000, 10000].find(v => v >= total);
+        let msg = '顾客应付 ' + fmtShort(total) + '。';
+        if (bill) {
+            msg += '想让找零简单些，可以付 1 张 ' + fmtShort(bill) +
+                (bill === total ? '（正好付清，不用找零）' : '（整钱，比应付多）') + '；';
+        } else {
+            msg += '钱包里没有一张就够付的整钱，先把大面额拖到「付的钱」，再慢慢补；';
+        }
+        msg += '也可以从钱包里凑出正好 ' + fmtShort(total) + '，不用找零。';
+        setDialog(msg, 'ok');
+    });
+    $('#hintBtn').addEventListener('click', () => {
+        if (!payConfirmed) {
+            setDialog('请先让顾客从钱包拖钱到「付的钱」，并点「确认付出」，之后才能使用「找零提示」哦。', 'bad');
+            return;
+        }
+        const diff = diffFen();
+        if (diff <= 0) { setDialog('顾客正好付清，不用找零，可以直接点「填入任务单」。', 'ok'); return; }
+        setDialog('💡 从钱箱拖出 ' + fmtShort(diff) + ' 找零，最简便：' + changeDesc(minChange(diff)) + '。', 'ok');
+    });
+    // 「演示一遍」：同一笔购物轮换多种不同的付款与找零案例
+    const SPLITS = {
+        b20: ['b10', 'b10'],
+        b10: ['b5', 'b5'],
+        b5:  ['b1', 'b1', 'b1', 'b1', 'b1'],
+        b1:  ['c5j', 'c5j'],
+        c5j: ['c1j', 'c1j', 'c1j', 'c1j', 'c1j']
+    };
+    function greedyKeys(fen, denomKeys) {
+        const list = [];
+        let rest = fen;
+        denomKeys.forEach(k => {
+            const d = DENOMS.find(x => x.key === k);
+            const n = Math.floor(rest / d.fen);
+            for (let i = 0; i < n; i++) list.push(k);
+            rest -= n * d.fen;
+        });
+        return list;
+    }
+    function splitKeys(list, times) {
+        let arr = list.slice();
+        for (let t = 0; t < times; t++) {
+            const i = arr.findIndex(k => SPLITS[k] && arr.length - 1 + SPLITS[k].length <= 12);
+            if (i < 0) break;
+            arr = arr.slice(0, i).concat(SPLITS[arr[i]], arr.slice(i + 1));
+        }
+        return arr;
+    }
+    let demoCases = [], demoIdx = -1, demoCartKey = '';
+    function getDemoCases() {
+        const total = cartTotal();
+        const ck = itemsKey() + '@' + total;
+        if (ck === demoCartKey && demoCases.length) return demoCases;
+        demoCartKey = ck; demoCases = []; demoIdx = -1;
+        const base = (Math.floor(total / 1000) + 1) * 1000;
+        const targets = [base, base + 100, base + 500, base + 1000, base + 2000, base + 5000, base + 10000];
+        const seen = new Set();
+        const groups = [];
+        targets.forEach(pay => {
+            const arr = [];
+            const add = (p, c) => {
+                const obj = { pay: p, change: c };
+                const k = p.slice().sort().join(',') + '|' + c.slice().sort().join(',');
+                if (!seen.has(k) && listFen(p) === listFen(c) + total) { seen.add(k); arr.push(obj); }
+            };
+            const change = pay - total;
+            const p0 = greedyKeys(pay, DENOMS.filter(d => d.type === 'bill').map(d => d.key));
+            const c0 = greedyKeys(change, DRAWER_DENOMS);
+            add(p0, c0);
+            add(splitKeys(p0, 1), c0);
+            add(p0, splitKeys(c0, 1));
+            add(splitKeys(p0, 2), c0);
+            add(p0, splitKeys(c0, 2));
+            add(splitKeys(p0, 1), splitKeys(c0, 1));
+            groups.push(arr);
+        });
+        // 交叉轮换：前几次点击先换付款金额，再逐步展示同金额的不同凑法
+        const maxLen = Math.max.apply(null, groups.map(g => g.length));
+        for (let r = 0; r < maxLen && demoCases.length < 24; r++) {
+            groups.forEach(g => { if (g[r] && demoCases.length < 24) demoCases.push(g[r]); });
+        }
+        return demoCases;
+    }
+    $('#demoBtn').addEventListener('click', () => {
+        const cases = getDemoCases();
+        demoIdx = (demoIdx + 1) % cases.length;
+        const c = cases[demoIdx];
+        paid = c.pay.slice();
+        changePaid = c.change.slice();
+        payConfirmed = true; changeConfirmed = true;
+        renderPay(); renderChange();
+        const pay = listFen(paid), back = listFen(changePaid), total = cartTotal();
+        setDialog('演示 ' + (demoIdx + 1) + '/' + cases.length + '：付 ' + fmtShort(pay) + '（' + changeDesc(paid) +
+            '）买 ' + fmtShort(total) + '，从钱箱拖出 ' + fmtShort(back) + ' 找零（' + changeDesc(changePaid) + '）。', 'ok');
+        speak('演示：付' + speakFen(pay) + '，找回' + speakFen(back));
+    });
+    function itemsKey() {
+        return cart.map(x => x.name + '@' + x.fen + '×' + x.qty).sort().join('、');
+    }
+    function changeKey() {
+        return changePaid.slice().sort().join(',');
+    }
+    $('#checkBtn').addEventListener('click', () => {
+        if (!payConfirmed || !changeConfirmed) {
+            setDialog('请先分别点「确认付出」和「确认找零」，都确认对了再点「填入任务单」。', 'bad');
+            return;
+        }
+        const diff = diffFen();
+        if (!paid.length) { setDialog('还没有付钱，先把钱包里的钱拖到「付的钱」里吧。', 'bad'); return; }
+        if (diff < 0) { setDialog('钱还不够，还差 <span class="need">' + fmtShort(-diff) + '</span>。', 'bad'); return; }
+        const got = changeFen();
+        if (diff === 0 && got > 0) { setDialog('正好付清，不用找零；请把找零里的钱退回去。', 'bad'); return; }
+        if (diff > 0 && got !== diff) {
+            setDialog(got < diff
+                ? '找回的钱还差 <span class="need">' + fmtShort(diff - got) + '</span>，再从钱箱添一点吧。'
+                : '找回的钱多了 <span class="need">' + fmtShort(got - diff) + '</span>，把找零退回去一点吧。', 'bad');
+            return;
+        }
+        // 同一笔购买 + 同一种找零方法，只记入一次
+        const fp = itemsKey() + '|' + changeKey();
+        if (records.some(r => r.fp === fp)) {
+            setDialog('✅ 这笔「' + cartDesc() + '」用同样的找零方法已经填在任务单里了，不重复填入。', 'ok');
+            speak('这笔交易已经填在任务单里了，不重复填入');
+            return;
+        }
+        records.unshift({ fp, items: cartDesc(), price: cartTotal(), paid: sumPaid(), back: diff,
+            payList: paid.slice(), changeList: changePaid.slice() });
+        saveRecords();
+        renderRecords();
+        setDialog('✅ 已填入任务单！买了 ' + cartDesc() + '，付 ' + fmtShort(sumPaid()) + '，找回 ' +
+            fmtShort(diff) + (diff ? '（' + changeDesc(changePaid) + '）' : '（正好付清，不用找零）') +
+            '，已记入「③ 商品买入记录单」。', 'ok');
+        speak('已填入任务单');
+    });
+
+    renderMoneyContainers();
+    newGoods();
+    welcome();
+})();
+</script>
+</body>
+</html>
